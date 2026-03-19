@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AdsBoard — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0b0d;--bg2:#111318;--bg3:#181c23;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#f0f2f5;--text2:#8b92a5;--text3:#4a5168;
+  --accent:#3b82f6;--red:#ef4444;--green:#22c55e;
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.wrap{width:100%;max-width:420px;}
+.logo-area{text-align:center;margin-bottom:32px;}
+.logo-mark{width:52px;height:52px;background:var(--accent);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.logo-mark svg{width:26px;height:26px;fill:#fff;}
+.logo-text{font-size:22px;font-weight:700;letter-spacing:-0.03em;}
+.logo-text span{color:var(--accent);}
+.logo-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+
+/* TABS */
+.tabs{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:24px;}
+.tab-btn{flex:1;padding:9px;border-radius:7px;border:none;background:transparent;color:var(--text2);font-family:'Sora',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+.tab-btn.active{background:var(--bg3);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.3);}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:28px;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:7px;}
+.field input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'Sora',sans-serif;font-size:13px;outline:none;transition:border-color 0.2s;}
+.field input:focus{border-color:var(--accent);}
+.field input::placeholder{color:var(--text3);}
+.btn-login{width:100%;padding:12px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.15s;margin-top:4px;}
+.btn-login:hover{background:#2563eb;}
+.btn-login:active{transform:scale(0.98);}
+.error-msg{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:16px;display:none;}
+.hint{text-align:center;font-size:11px;color:var(--text3);margin-top:14px;}
+.badge-ngp{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--red);font-weight:600;margin-bottom:16px;}
+.badge-client{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--accent);font-weight:600;margin-bottom:16px;}
+
+/* LOADING */
+.loading-screen{display:none;position:fixed;inset:0;background:var(--bg);z-index:100;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.loading-screen.show{display:flex;}
+.spinner{width:32px;height:32px;border:2.5px solid rgba(255,255,255,0.1);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:13px;color:var(--text2);}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="logo-area">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm14 3a4 4 0 110-8 4 4 0 010 8z"/></svg>
+    </div>
+    <div class="logo-text">Ads<span>Board</span></div>
+    <div class="logo-sub">Plataforma de análise de campanhas</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setTab('cliente',this)">👤 Cliente</button>
+    <button class="tab-btn" onclick="setTab('ngp',this)">🚀 NGP</button>
+  </div>
+
+  <!-- LOGIN CARD -->
+  <div class="card">
+
+    <!-- CLIENTE -->
+    <div id="panel-cliente">
+      <div class="badge-client">👤 Área do Cliente</div>
+      <div class="error-msg" id="err-cliente">Usuário ou senha incorretos.</div>
+      <div class="field">
+        <label>Usuário</label>
+        <input type="text" id="cliente-user" placeholder="Seu usuário" onkeydown="if(event.key==='Enter')login('cliente')"/>
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="cliente-pass" placeholder="Sua senha" onkeydown="if(event.key==='Enter')login('cliente')"/>
+      </div>
+      <button class="btn-login" onclick="login('cliente')">Entrar</button>
+      <div class="hint">Acesso restrito a clientes autorizados</div>
+    </div>
+
+    <!-- NGP -->
+    <div id="panel-ngp" style="display:none;">
+      <div class="badge-ngp">🚀 Área NGP</div>
+      <div class="error-msg" id="err-ngp">Usuário ou senha incorretos.</div>
+      <div class="field">
+        <label>Usuário</label>
+        <input type="text" id="ngp-user" placeholder="ngp" onkeydown="if(event.key==='Enter')login('ngp')"/>
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="ngp-pass" placeholder="Senha NGP" onkeydown="if(event.key==='Enter')login('ngp')"/>
+      </div>
+      <button class="btn-login" onclick="login('ngp')" style="background:var(--red);">Entrar</button>
+      <div class="hint">Acesso exclusivo equipe NGP</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-screen" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Entrando...</div>
+</div>
+
+<script>
+// ── CREDENCIAIS ──
+// Altere aqui os usuários e senhas
+const CREDENTIALS = {
+  cliente: [
+    { user: 'cliente', pass: 'cliente123', name: 'Cliente', redirect: 'adsboard-dashboard.html' },
+    { user: 'natuka',  pass: 'natuka123',  name: 'Natuka',  redirect: 'adsboard-dashboard.html' },
+  ],
+  ngp: [
+    { user: 'ngp',      pass: 'ngp2024',    name: 'NGP Admin', redirect: 'adsboard-dashboard.html' },
+    { user: 'rodrigo',  pass: 'rodrigo123', name: 'Rodrigo',   redirect: 'adsboard-dashboard.html' },
+  ]
+};
+
+let currentTab = 'cliente';
+
+function setTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-cliente').style.display = tab === 'cliente' ? 'block' : 'none';
+  document.getElementById('panel-ngp').style.display = tab === 'ngp' ? 'block' : 'none';
+  // Clear errors
+  document.getElementById('err-cliente').style.display = 'none';
+  document.getElementById('err-ngp').style.display = 'none';
+}
+
+function login(tab) {
+  const user = document.getElementById(tab + '-user').value.trim().toLowerCase();
+  const pass = document.getElementById(tab + '-pass').value;
+  const errEl = document.getElementById('err-' + tab);
+
+  const match = CREDENTIALS[tab]?.find(c => c.user === user && c.pass === pass);
+
+  if (!match) {
+    errEl.style.display = 'block';
+    document.getElementById(tab + '-pass').value = '';
+    document.getElementById(tab + '-pass').focus();
+    // Shake animation
+    const card = document.querySelector('.card');
+    card.style.animation = 'none';
+    card.offsetHeight;
+    card.style.animation = 'shake 0.3s ease';
+    return;
+  }
+
+  errEl.style.display = 'none';
+
+  // Save session
+  sessionStorage.setItem('adsboard_user', match.name);
+  sessionStorage.setItem('adsboard_role', tab);
+  sessionStorage.setItem('adsboard_auth', '1');
+
+  // Show loading
+  document.getElementById('loading-text').textContent = 'Bem-vindo, ' + match.name + '!';
+  document.getElementById('loading').classList.add('show');
+
+  setTimeout(() => {
+    window.location.href = match.redirect + '?role=' + tab + '&user=' + encodeURIComponent(match.name);
+  }, 1000);
+}
+
+// Check if already logged in
+if (sessionStorage.getItem('adsboard_auth') === '1') {
+  const role = sessionStorage.getItem('adsboard_role') || 'cliente';
+  window.location.href = 'adsboard-dashboard.html?role=' + role;
+}
+</script>
+
+<style>
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)}
+  60%{transform:translateX(-5px)}
+  80%{transform:translateX(5px)}
+}
+</style>
+
+</body>
+</html>

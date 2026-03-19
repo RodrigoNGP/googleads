@@ -517,7 +517,10 @@ textarea.field{resize:vertical;line-height:1.6}
     <div class="logo-mark">
       <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm14 3a4 4 0 110-8 4 4 0 010 8z"/></svg>
     </div>
-    <div class="logo-text">Ads<span>Board</span></div>
+    <div>
+      <div class="logo-text">Ads<span>Board</span></div>
+      <div id="role-badge" style="font-size:10px;margin-top:2px;color:var(--text3);"></div>
+    </div>
   </div>
   <nav class="sidebar-nav">
     <span class="nav-section-label">Visão geral</span>
@@ -564,12 +567,15 @@ textarea.field{resize:vertical;line-height:1.6}
     </button>
   </nav>
   <div class="sidebar-footer">
-    <div class="user-block">
-      <div class="user-avatar" id="user-avatar">U</div>
-      <div>
-        <div class="user-name" id="user-name">Usuário</div>
-        <div class="user-role">Meta Ads</div>
+    <div class="user-block" style="justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <div>
+          <div class="user-name" id="user-name">Usuário</div>
+          <div class="user-role" id="user-role-label">Meta Ads</div>
+        </div>
       </div>
+      <button onclick="logout()" title="Sair" style="background:none;border:none;color:var(--text3);cursor:pointer;padding:4px;border-radius:5px;font-size:16px;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'">⏻</button>
     </div>
   </div>
 </aside>
@@ -715,6 +721,36 @@ textarea.field{resize:vertical;line-height:1.6}
 
 <script>
 // ── STATE ──
+// ── AUTH ──
+(function checkAuth() {
+  if (sessionStorage.getItem('adsboard_auth') !== '1') {
+    window.location.href = 'login.html';
+  }
+  const name = sessionStorage.getItem('adsboard_user') || 'Usuário';
+  const role = sessionStorage.getItem('adsboard_role') || 'cliente';
+  document.addEventListener('DOMContentLoaded', () => {
+    const av = document.getElementById('user-avatar');
+    const un = document.getElementById('user-name');
+    const rb = document.getElementById('role-badge');
+    const rl = document.getElementById('user-role-label');
+    if(av) av.textContent = name.slice(0,2).toUpperCase();
+    if(un) un.textContent = name;
+    if(rb) { rb.textContent = role === 'ngp' ? '🚀 NGP' : '👤 Cliente'; rb.style.color = role === 'ngp' ? 'var(--red)' : 'var(--accent)'; }
+    if(rl) rl.textContent = role === 'ngp' ? 'Acesso total' : 'Área do cliente';
+    // NGP gets extra styling
+    if(role === 'ngp') {
+      document.querySelector('.logo-mark')?.style.setProperty('background','var(--red)');
+    }
+  });
+})();
+
+function logout() {
+  if(confirm('Deseja sair?')) {
+    sessionStorage.clear();
+    window.location.href = 'login.html';
+  }
+}
+
 let allCampaigns = [];
 let currentPeriod = 'last30';
 let spendChartMetric = 'spend';
