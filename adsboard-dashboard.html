@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NGP Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  /* Cores do relatório NGP — branco, vermelho, preto */
+  --bg:#F5F5F7;
+  --bg2:#FFFFFF;
+  --bg3:#F0F0F2;
+  --bg4:#E5E5EA;
+  --border:#E5E5EA;
+  --border2:#D1D1D6;
+  --text:#111111;
+  --text2:#6E6E73;
+  --text3:#AEAEB2;
+  --accent:#CC1414;
+  --accent2:#A80F0F;
+  --accent-light:#FFF3F3;
+  --accent-dim:rgba(204,20,20,0.08);
+  --green:#16A34A;
+  --green-dim:rgba(22,163,74,0.08);
+  --red:#CC1414;
+  --red-dim:rgba(204,20,20,0.08);
+  --amber:#D97706;
+  --amber-dim:rgba(217,119,6,0.1);
+  --purple:#7C3AED;
+  --teal:#0891B2;
+  --dark:#0D0D0D;
+  --dark2:#1C1C1E;
+  --sidebar:220px;--header:56px;--radius:10px;--radius-sm:7px;
+  --shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 12px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 16px rgba(0,0,0,0.10),0 1px 3px rgba(0,0,0,0.06);
+}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar);height:100vh;background:var(--dark2);border-right:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;flex-shrink:0;}
+.sidebar-logo{padding:18px 20px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;}
+.logo-mark{width:32px;height:32px;background:var(--red);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.logo-mark svg{width:18px;height:18px;fill:#fff;}
+.logo-text{font-size:15px;font-weight:700;letter-spacing:-0.02em;color:#fff;}
+.logo-text span{color:var(--red);}
+.role-label{font-size:10px;color:rgba(204,20,20,0.8);margin-top:2px;font-weight:600;}
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;}
+.nav-label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.08em;padding:8px 10px 4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;color:rgba(255,255,255,0.55);font-size:13px;font-weight:400;transition:all 0.15s;border:none;background:none;font-family:'Sora',sans-serif;width:100%;text-align:left;}
+.nav-item:hover{background:rgba(255,255,255,0.08);color:#fff;}
+.nav-item.active{background:rgba(204,20,20,0.2);color:#fff;font-weight:600;border-left:3px solid var(--red);}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:rgba(204,20,20,0.8);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;}
+.sidebar-footer{padding:12px 10px;border-top:1px solid rgba(255,255,255,0.08);}
+.user-block{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:var(--radius-sm);}
+.user-info{display:flex;align-items:center;gap:8px;}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
+.user-name{font-size:12px;font-weight:500;color:#fff;}
+.btn-logout{background:none;border:none;color:rgba(255,255,255,0.4);cursor:pointer;padding:4px;border-radius:5px;font-size:16px;transition:color 0.15s;}
+.btn-logout:hover{color:var(--red);}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.header{height:var(--header);background:#fff;border-bottom:2px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;box-shadow:var(--shadow);}
+.header-title{font-size:15px;font-weight:700;flex:1;color:var(--dark);}
+.header-filters{display:flex;align-items:center;gap:8px;}
+.filter-select{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;color:var(--text2);font-family:'Sora',sans-serif;font-size:12px;cursor:pointer;outline:none;transition:border-color 0.15s;}
+.header-btn{padding:6px 14px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-family:'Sora',sans-serif;font-size:12px;font-weight:500;transition:all 0.15s;}
+.btn-primary{background:var(--red);color:#fff;}
+.btn-secondary{background:#fff;color:var(--text2);border:1.5px solid var(--border);}
+.content{flex:1;overflow-y:auto;padding:24px;}
+
+/* ACCOUNT SELECTOR */
+#screen-select{max-width:960px;margin:0 auto;}
+.sel-header{margin-bottom:28px;}
+.sel-title{font-size:24px;font-weight:800;letter-spacing:-0.03em;margin-bottom:6px;color:var(--dark);}
+.sel-sub{font-size:13px;color:var(--text2);}
+.search-wrap{position:relative;margin-bottom:24px;}
+.search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text3);}
+.search-wrap input{width:100%;background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 14px 12px 42px;color:var(--dark);font-family:'Sora',sans-serif;font-size:14px;outline:none;transition:border-color 0.2s;box-shadow:var(--shadow);}
+.search-wrap input:focus{border-color:var(--red);}
+.search-wrap input::placeholder{color:var(--text3);}
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.acc-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all 0.2s;}
+.acc-card:hover{border-color:var(--red);transform:translateY(-2px);box-shadow:0 8px 24px rgba(204,20,20,0.15);}
+.acc-avatar{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff;margin-bottom:12px;}
+.acc-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;line-height:1.3;}
+.acc-id{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.acc-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;}
+.acc-badge.ok{background:var(--green-dim);color:var(--green);}
+.acc-badge.err{background:var(--red-dim);color:var(--red);}
+
+/* VIEWING BAR */
+.viewing-bar{display:flex;align-items:center;justify-content:space-between;background:#FFF3F3;border:1.5px solid rgba(204,20,20,0.25);border-radius:var(--radius);padding:12px 16px;margin-bottom:20px;}
+.viewing-info{display:flex;align-items:center;gap:10px;}
+.viewing-av{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;}
+.viewing-name{font-size:13px;font-weight:600;}
+.viewing-id{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+.btn-back{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;font-family:'Sora',sans-serif;transition:all 0.15s;}
+.btn-back:hover{border-color:var(--border2);color:var(--text);}
+
+/* KPIs */
+.section-label{font-size:12px;font-weight:700;color:var(--dark);margin-bottom:12px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:0.05em;}
+.section-label span{font-size:11px;color:var(--text3);background:var(--bg3);padding:2px 8px;border-radius:20px;font-weight:400;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);transition:box-shadow 0.15s;}
+.kpi-label{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;display:flex;justify-content:space-between;}
+.kpi-value{font-size:22px;font-weight:600;letter-spacing:-0.03em;}
+.kpi-value.good{color:var(--green);}
+.kpi-value.warn{color:var(--amber);}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:5px;}
+
+/* CHARTS */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:20px;}
+.chart-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+.chart-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);}
+.chart-title{font-size:13px;font-weight:600;}
+.chart-body{padding:16px;}
+.chart-tabs{display:flex;gap:4px;}
+.chart-tab{padding:4px 10px;border-radius:20px;font-size:11px;cursor:pointer;color:var(--text3);border:1px solid transparent;font-family:'Sora',sans-serif;background:none;transition:all 0.15s;}
+.chart-tab.active{background:rgba(204,20,20,0.12);color:var(--accent);border-color:rgba(204,20,20,0.25);}
+
+/* TABLE */
+.table-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px;box-shadow:var(--shadow);}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);}
+.table-search{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;color:var(--dark);font-family:'Sora',sans-serif;font-size:12px;outline:none;width:200px;transition:border-color 0.15s;}
+table{width:100%;border-collapse:collapse;}
+th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;color:var(--dark);text-transform:uppercase;letter-spacing:0.06em;border-bottom:2px solid var(--border);white-space:nowrap;background:#F5F5F7;}
+td{padding:11px 16px;font-size:12px;color:var(--text2);border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#FFF3F3;color:var(--dark);}
+.td-name{font-weight:500;color:var(--text);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;}
+.td-good{color:var(--green)!important;font-weight:500;}
+.td-warn{color:var(--amber)!important;font-weight:500;}
+.td-bad{color:var(--red)!important;font-weight:500;}
+.td-mono{font-family:'JetBrains Mono',monospace;font-size:11px;}
+
+/* EMPTY/LOADING */
+.empty{text-align:center;padding:48px;color:var(--text3);}
+.spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--red);border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(10,11,13,0.7);z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.loading-overlay.show{display:flex;}
+.loading-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:24px 32px;text-align:center;}
+.loading-text{font-size:13px;color:var(--text2);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;}
+
+/* CAMPAIGN FILTERS */
+.camp-filter-bar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.breakdown-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.bd-tab{padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);background:#fff;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;font-family:"Sora",sans-serif;transition:all 0.15s;white-space:nowrap;}
+.bd-tab:hover{border-color:var(--border2);color:var(--text2);}
+.bd-tab.active{background:var(--red-dim);border-color:rgba(204,20,20,0.35);color:var(--red);}
+.bd-metric-btn{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);color:var(--text3);font-size:11px;cursor:pointer;font-family:"Sora",sans-serif;transition:all 0.15s;}
+.bd-metric-btn.active{background:rgba(204,20,20,0.12);border-color:rgba(204,20,20,0.35);color:var(--accent);}
+.bd-table-wrap{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+.bd-table-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.bd-table-title{font-size:13px;font-weight:600;}
+.bd-bar-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);transition:background 0.1s;}
+.bd-bar-row:last-child{border-bottom:none;}
+.bd-bar-row:hover{background:#FFF3F3;}
+.bd-bar-label{font-size:12px;font-weight:500;min-width:140px;}
+.bd-bar-track{flex:1;height:8px;background:var(--bg3);border-radius:20px;overflow:hidden;}
+.bd-bar-fill{height:100%;border-radius:20px;transition:width 0.4s ease;}
+.bd-bar-val{font-size:12px;font-weight:600;color:var(--text);min-width:90px;text-align:right;}
+.bd-bar-sub{font-size:10px;color:var(--text3);min-width:80px;text-align:right;}
+.creative-grid-bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+.creative-bd-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;position:relative;box-shadow:var(--shadow);}
+.creative-bd-thumb{width:100%;height:140px;object-fit:cover;background:var(--bg3);display:block;}
+.creative-bd-thumb-ph{width:100%;height:140px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:32px;}
+.creative-bd-info{padding:12px;}
+.creative-bd-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.creative-bd-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.creative-bd-stat{font-size:10px;color:var(--text3);}
+.creative-bd-stat span{font-weight:600;color:var(--text);display:block;}
+.creative-bd-rank{position:absolute;top:8px;left:8px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;border-radius:6px;padding:2px 6px;font-weight:700;}
+/* ACCORDION */
+.acc-card{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;box-shadow:var(--shadow);}
+.acc-header{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;transition:background 0.15s;}
+.acc-header:hover{background:#FFF3F3;}
+.acc-chevron{width:18px;height:18px;color:var(--text3);transition:transform 0.2s;flex-shrink:0;}
+.acc-card.open .acc-chevron{transform:rotate(90deg);}
+.acc-camp-name{font-size:14px;font-weight:600;flex:1;}
+.acc-camp-obj{font-size:11px;color:var(--text3);margin-top:2px;}
+.acc-status{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;flex-shrink:0;}
+.acc-stats{display:none;padding:0 18px 14px;flex-wrap:wrap;gap:8px;}
+.acc-card.open .acc-stats{display:flex;}
+.acc-stat{background:#F5F5F7;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;min-width:90px;}
+.acc-stat-label{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;margin-bottom:3px;}
+.acc-stat-val{font-size:13px;font-weight:700;}
+.acc-adsets{display:none;border-top:1px solid var(--border);}
+.acc-card.open .acc-adsets{display:block;}
+.acc-adset{padding:10px 18px 10px 42px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.1s;}
+.acc-adset:last-child{border-bottom:none;}
+.acc-adset-header{display:flex;align-items:center;gap:8px;}
+.acc-adset-name{font-size:13px;font-weight:500;flex:1;}
+.acc-adset-stats{display:none;gap:12px;flex-wrap:wrap;margin-top:6px;padding-left:24px;}
+.acc-adset.open .acc-adset-stats{display:flex;}
+.acc-adset-stat{font-size:11px;color:var(--text3);}
+.acc-adset-stat span{font-weight:600;color:var(--text);margin-left:3px;}
+.acc-ads{display:none;padding:6px 18px 10px 66px;}
+.acc-adset.open .acc-ads{display:block;}
+.acc-ad{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);}
+.acc-ad:last-child{border-bottom:none;}
+.acc-ad-thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;background:var(--bg3);flex-shrink:0;}
+.acc-ad-name{font-size:12px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.acc-ad-metrics{display:flex;gap:12px;flex-shrink:0;}
+.acc-ad-metric{font-size:10px;color:var(--text3);text-align:right;}
+.acc-ad-metric span{display:block;font-weight:600;color:var(--text);font-size:11px;}
+.acc-loading-msg{padding:12px 18px;font-size:12px;color:var(--text3);display:flex;align-items:center;gap:8px;}
+/* CHART SELECTOR */
+.chart-sel-bar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:var(--shadow);}
+.chart-sel-group{display:flex;flex-direction:column;gap:5px;}
+.chart-sel-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
+.chart-level-tabs{display:flex;gap:4px;}
+.chart-lvl-btn{padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;font-family:"Sora",sans-serif;transition:all 0.15s;white-space:nowrap;}
+.chart-lvl-btn.active{background:rgba(204,20,20,0.12);border-color:rgba(204,20,20,0.35);color:var(--accent);}
+.chart-metric-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.metric-pill{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:#fff;color:var(--text2);font-size:11px;cursor:pointer;font-family:"Sora",sans-serif;transition:all 0.15s;}
+.metric-pill.active{border-color:rgba(204,20,20,0.4);background:var(--red-dim);color:var(--red);}
+.metric-pill-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.chart-widget{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+.chart-widget-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);}
+.chart-widget-title{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.chart-widget-body{padding:12px;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm14 3a4 4 0 110-8 4 4 0 010 8z"/></svg></div>
+    <div>
+      <div class="logo-text">NGP <span>Dashboard</span></div>
+      <div class="role-label">🚀 NGP Admin</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <span class="nav-label">Visão geral</span>
+    <button class="nav-item active" onclick="navTo('resumo','Resumo',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Resumo
+    </button>
+    <button class="nav-item" onclick="navTo('campanhas','Campanhas',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Campanhas
+    </button>
+    <button class="nav-item" onclick="navTo('graficos','Gráficos',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Gráficos
+    </button>
+    <button class="nav-item" onclick="window.open('relatorio.html','_blank')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Relatório ↗
+    </button>
+    <span class="nav-label" style="margin-top:6px;">Plataformas</span>
+    <button class="nav-item active-platform">
+      <svg viewBox="0 0 24 24" fill="currentColor" style="color:#1877f2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-2a2 2 0 00-2 2v2h4l-.5 4H12v8h-4v-8H6v-4h2v-2a6 6 0 016-6h2v4z" fill="#fff"/></svg>Meta Ads
+    </button>
+    <button class="nav-item" onclick="alert('Em breve!')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Google Ads<span class="nav-badge">breve</span>
+    </button>
+    <span class="nav-label" style="margin-top:6px;">Sistema</span>
+    <button class="nav-item" onclick="backToAccounts()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Trocar conta
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-block">
+      <div class="user-info">
+        <div class="user-avatar" id="user-avatar">N</div>
+        <div>
+          <div class="user-name" id="user-name">NGP</div>
+          <div style="font-size:10px;color:rgba(255,255,255,0.35);">Acesso total</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()" title="Sair">⏻</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="header">
+    <div class="header-title" id="page-title">Selecionar conta</div>
+    <button onclick="window.open('relatorio.html','_blank')" style="padding:6px 16px;border-radius:var(--radius-sm);border:none;background:var(--red);color:#fff;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;">
+      📄 Relatório
+    </button>
+    <div class="header-filters" id="header-filters" style="display:none;">
+      <select class="filter-select" id="period-filter" onchange="onPeriodChange()">
+        <option value="last30" selected>Últimos 30 dias</option>
+        <option value="today">Hoje</option>
+        <option value="yesterday">Ontem</option>
+        <option value="last7">Últimos 7 dias</option>
+        <option value="thismonth">Este mês</option>
+        <option value="lastmonth">Mês anterior</option>
+        <option value="last90">Últimos 90 dias</option>
+      </select>
+      <button class="header-btn btn-secondary" onclick="loadData()">↻ Atualizar</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- SCREEN 1: ACCOUNT SELECTOR -->
+    <div id="screen-select">
+      <div class="sel-header">
+        <div class="sel-title">Selecionar conta</div>
+        <div class="sel-sub">Escolha qual conta de anúncios deseja visualizar</div>
+      </div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="acc-search" placeholder="Buscar cliente ou ID da conta..." oninput="filterAccounts(this.value)"/>
+      </div>
+      <div id="acc-loading"><div class="spinner"></div><div style="font-size:13px;color:var(--text2);">Carregando contas...</div></div>
+      <div class="acc-grid" id="acc-grid" style="display:none;"></div>
+    </div>
+
+    <!-- SCREEN 2: DASHBOARD -->
+    <div id="screen-dashboard" style="display:none;">
+
+      <!-- VIEWING BAR -->
+      <div class="viewing-bar" id="viewing-bar">
+        <div class="viewing-info">
+          <div class="viewing-av" id="v-av"></div>
+          <div>
+            <div class="viewing-name" id="v-name"></div>
+            <div class="viewing-id" id="v-id"></div>
+          </div>
+        </div>
+        <button class="btn-back" onclick="backToAccounts()">← Trocar conta</button>
+      </div>
+
+      <!-- NAV TABS -->
+      <div class="breakdown-tabs" style="margin-bottom:20px;">
+        <button class="bd-tab active" onclick="switchSubPage('resumo',this)">📊 Resumo</button>
+        <button class="bd-tab" onclick="switchSubPage('campanhas',this)">📋 Campanhas</button>
+        <button class="bd-tab" onclick="switchSubPage('graficos',this)">📈 Gráficos</button>
+      </div>
+
+      <!-- RESUMO -->
+      <div id="sub-resumo">
+        <div class="section-label">💰 Financeiro <span>Meta Ads</span></div>
+        <div class="kpi-grid" id="kpi-fin"></div>
+        <div class="section-label">🎯 Resultados</div>
+        <div class="kpi-grid" id="kpi-res"></div>
+        <div class="section-label">📣 Alcance</div>
+        <div class="kpi-grid" id="kpi-reach"></div>
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Campanhas — investimento</span>
+              <div class="chart-tabs">
+                <button class="chart-tab active" onclick="switchChart('spend',this)">Gasto</button>
+                <button class="chart-tab" onclick="switchChart('impressions',this)">Impressões</button>
+                <button class="chart-tab" onclick="switchChart('clicks',this)">Cliques</button>
+              </div>
+            </div>
+            <div class="chart-body" style="height:220px;"><canvas id="chart-bar"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Distribuição de gasto</span></div>
+            <div class="chart-body" style="height:220px;"><canvas id="chart-donut"></canvas></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="chart-title">Campanhas</span>
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="table-search" placeholder="Buscar..." oninput="filterTable(this.value)"/>
+              <select class="filter-select" id="status-filter" onchange="filterTable(document.querySelector('.table-search').value)">
+                <option value="">Todos</option><option value="ACTIVE">Ativas</option><option value="PAUSED">Pausadas</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto;"><table>
+            <thead><tr><th>Campanha</th><th>Status</th><th>Investido</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>Conv.</th><th>Leads</th><th>Compras</th><th>Receita</th><th>ROAS</th></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <!-- CAMPANHAS -->
+      <div id="sub-campanhas" style="display:none;">
+        <div class="camp-filter-bar">
+          <input type="text" class="table-search" id="acc-search-input" placeholder="🔍 Buscar campanha..." style="flex:1;" oninput="filterAccordion(this.value)"/>
+          <select class="filter-select" id="acc-status-filter" onchange="filterAccordion(document.getElementById('acc-search-input').value)">
+            <option value="">Todos</option><option value="ACTIVE">✅ Ativas</option><option value="PAUSED">⏸ Pausadas</option>
+          </select>
+          <select class="filter-select" id="acc-sort-filter" onchange="filterAccordion(document.getElementById('acc-search-input').value)">
+            <option value="spend">↓ Maior gasto</option>
+            <option value="roas">↓ Maior ROAS</option>
+            <option value="impressions">↓ Impressões</option>
+            <option value="clicks">↓ Cliques</option>
+            <option value="ctr">↓ CTR</option>
+            <option value="conversations">↓ Conversas</option>
+            <option value="leads">↓ Leads</option>
+            <option value="purchases">↓ Compras</option>
+          </select>
+          <div class="section-label" style="margin:0;white-space:nowrap;"><span id="acc-count">—</span></div>
+        </div>
+        <div class="breakdown-tabs">
+          <button class="bd-tab active" onclick="setBreakdown('none',this)">📋 Campanhas</button>
+          <button class="bd-tab" onclick="setBreakdown('gender',this)">👤 Gênero</button>
+          <button class="bd-tab" onclick="setBreakdown('age',this)">🎂 Idade</button>
+          <button class="bd-tab" onclick="setBreakdown('region',this)">📍 Estados</button>
+          <button class="bd-tab" onclick="setBreakdown('creative',this)">🎨 Criativos</button>
+          <button class="bd-tab" onclick="setBreakdown('device',this)">📱 Dispositivo</button>
+        </div>
+        <div id="bd-metric-row" style="display:none;margin-bottom:14px;">
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Ordenar por:</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="bd-metric-btn active" onclick="setBdMetric('spend',this)">💰 Gasto</button>
+            <button class="bd-metric-btn" onclick="setBdMetric('impressions',this)">👁️ Impressões</button>
+            <button class="bd-metric-btn" onclick="setBdMetric('clicks',this)">🖱️ Cliques</button>
+            <button class="bd-metric-btn" onclick="setBdMetric('ctr',this)">📊 CTR</button>
+            <button class="bd-metric-btn" onclick="setBdMetric('result',this)">🎯 Resultado</button>
+          </div>
+        </div>
+        <div id="acc-list"></div>
+        <div id="bd-content" style="display:none;"></div>
+      </div>
+
+      <!-- GRÁFICOS -->
+      <div id="sub-graficos" style="display:none;">
+        <div class="chart-sel-bar">
+          <div class="chart-sel-group">
+            <label class="chart-sel-label">Nível</label>
+            <div class="chart-level-tabs">
+              <button class="chart-lvl-btn active" onclick="setChartLevel('campaign',this)">Campanhas</button>
+              <button class="chart-lvl-btn" onclick="setChartLevel('adset',this)">Conjuntos</button>
+              <button class="chart-lvl-btn" onclick="setChartLevel('ad',this)">Anúncios</button>
+            </div>
+          </div>
+          <div class="chart-sel-group" id="cg-camp-wrap">
+            <label class="chart-sel-label">Campanha</label>
+            <select class="filter-select" id="cg-camp-sel" onchange="onChartCampChange()" style="min-width:200px;">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="chart-sel-group" id="cg-adset-wrap" style="display:none;">
+            <label class="chart-sel-label">Conjunto</label>
+            <select class="filter-select" id="cg-adset-sel" onchange="onChartAdsetChange()" style="min-width:180px;">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="chart-sel-group" id="cg-ad-wrap" style="display:none;">
+            <label class="chart-sel-label">Anúncio</label>
+            <select class="filter-select" id="cg-ad-sel" onchange="renderChartWidgets()" style="min-width:180px;">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <button class="header-btn btn-secondary" onclick="loadChartData()">↻ Carregar</button>
+        </div>
+        <div class="chart-metric-pills" id="chart-metric-pills"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+          <span style="font-size:11px;color:var(--text3);font-weight:600;">Tipo:</span>
+          <button class="bd-tab active" onclick="setChartType('bar',this)">📊 Barras</button>
+          <button class="bd-tab" onclick="setChartType('line',this)">📈 Linha</button>
+          <button class="bd-tab" onclick="setChartType('horizontalBar',this)">↔ Horizontal</button>
+          <button class="bd-tab" onclick="setChartType('doughnut',this)">🍩 Donut</button>
+          <button class="bd-tab" onclick="setChartType('radar',this)">🕸 Radar</button>
+          <div style="margin-left:auto;display:flex;gap:4px;">
+            <button class="bd-tab" onclick="setChartLayout(1,this)">▣ 1</button>
+            <button class="bd-tab active" onclick="setChartLayout(2,this)">⊞ 2</button>
+            <button class="bd-tab" onclick="setChartLayout(3,this)">⊟ 3</button>
+          </div>
+        </div>
+        <div id="chart-loading" style="display:none;text-align:center;padding:32px;">
+          <div class="spinner"></div>
+          <div style="font-size:12px;color:var(--text3);margin-top:10px;" id="chart-loading-text">Carregando...</div>
+        </div>
+        <div id="chart-widget-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;"></div>
+      </div>
+
+    </div>
+    <!-- /screen-dashboard -->
+
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Carregando...</div>
+  </div>
+</div>
+
+<script>
+const SURL = 'https://uqukfjtwsuffeunikiwz.supabase.co';
+const ANON = 'sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
+
+// ── UTILS ──
+const fmt  = (n,d=2) => Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtN = n => parseInt(n||0).toLocaleString('pt-BR');
+const fmtI = n => { n=parseInt(n||0); return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n); };
+const esc  = s => s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const showLoading = t => { document.getElementById('loading-text').textContent=t||'Carregando...'; document.getElementById('loading').classList.add('show'); };
+const hideLoading = () => document.getElementById('loading').classList.remove('show');
+
+// ── AUTH CHECK ──
+const sess = sessionStorage.getItem('adsboard_session');
+const auth = sessionStorage.getItem('adsboard_auth');
+const role = sessionStorage.getItem('adsboard_role');
+if(auth !== '1' || !sess) { window.location.href = 'login.html'; }
+if(role === 'cliente') { window.location.href = 'cliente-dashboard.html'; }
+
+// Update UI
+const uName = sessionStorage.getItem('adsboard_user') || 'NGP';
+document.getElementById('user-avatar').textContent = uName.slice(0,2).toUpperCase();
+document.getElementById('user-name').textContent = uName;
+
+function doLogout() {
+  if(!confirm('Deseja sair?')) return;
+  fetch(SURL+'/functions/v1/logout',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},body:JSON.stringify({token:sess})}).catch(()=>{});
+  sessionStorage.clear(); window.location.href='login.html';
+}
+
+// ── STATE ──
+let allClients = [];
+let allCampaigns = [];
+let currentPeriod = 'last30';
+let chartMetric = 'spend';
+const charts = {};
+const COLORS = ['#3b82f6','#22c55e','#a855f7','#f59e0b','#14b8a6','#ef4444','#f97316','#8b5cf6','#ec4899','#06b6d4'];
+const BG_COLORS = ['135deg,#3b82f6,#7c3aed','135deg,#059669,#14b8a6','135deg,#dc2626,#f97316','135deg,#7c3aed,#ec4899','135deg,#0891b2,#3b82f6','135deg,#16a34a,#65a30d','135deg,#ea580c,#f59e0b','135deg,#be185d,#7c3aed'];
+
+function getDateParam() {
+  const map={today:'today',yesterday:'yesterday',last7:'last_7d',last30:'last_30d',thismonth:'this_month',lastmonth:'last_month',last90:'last_90d'};
+  return 'date_preset='+(map[currentPeriod]||'last_30d');
+}
+
+function navTo(page, title, el) {
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('page-title').textContent = title;
+
+  // Relatório abre em nova aba — já tratado no onclick
+  if(page === 'relatorios') return;
+
+  // Precisa ter conta selecionada
+  const viewing = sessionStorage.getItem('ngp_viewing_account');
+  if(!viewing) {
+    document.getElementById('screen-select').style.display = 'block';
+    document.getElementById('screen-dashboard').style.display = 'none';
+    document.getElementById('header-filters').style.display = 'none';
+    return;
+  }
+
+  // Garante que dashboard está visível
+  document.getElementById('screen-select').style.display = 'none';
+  document.getElementById('screen-dashboard').style.display = 'block';
+  document.getElementById('header-filters').style.display = 'flex';
+
+  // Troca a sub-aba
+  if(['resumo','campanhas','graficos'].includes(page)) {
+    // Find the matching tab button and call switchSubPage
+    const tabs = document.querySelectorAll('#screen-dashboard .bd-tab');
+    const pageMap = {resumo:0, campanhas:1, graficos:2};
+    const tabBtn = tabs[pageMap[page]];
+    if(tabBtn) switchSubPage(page, tabBtn);
+  }
+}
+
+function switchSubPage(page, btn) {
+  document.querySelectorAll('#screen-dashboard .bd-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['resumo','campanhas','graficos'].forEach(function(p){
+    var el=document.getElementById('sub-'+p); if(el) el.style.display='none';
+  });
+  var sub = document.getElementById('sub-'+page);
+  if(sub) sub.style.display = 'block';
+  if(page==='campanhas' && allCampaigns.length && !document.getElementById('acc-list').innerHTML.trim()) loadCampaignAccordion();
+  if(page==='graficos' && allCampaigns.length && !chartsLoaded) loadCharts();
+}
+
+// ── LOAD ACCOUNTS FROM SUPABASE ──
+async function init() {
+  try {
+    // 1. Try edge function get-ngp-data
+    const r = await fetch(SURL+'/functions/v1/get-ngp-data', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+      body: JSON.stringify({session_token: sess})
+    });
+    const d = await r.json();
+
+    if(!r.ok || d.error) {
+      throw new Error(d.error || 'Falha ao carregar dados NGP. Verifique a Edge Function get-ngp-data.');
+    }
+
+    if(d.meta_token) sessionStorage.setItem('adsboard_meta_token', d.meta_token);
+    allClients = d.clientes || [];
+
+    renderGrid(allClients);
+  } catch(e) {
+    console.error('init error:', e);
+    document.getElementById('acc-loading').innerHTML = '<div style="color:var(--red);font-size:13px;">Erro: '+e.message+'</div>';
+  }
+}
+
+function renderGrid(clients) {
+  const loading = document.getElementById('acc-loading');
+  const grid    = document.getElementById('acc-grid');
+  loading.style.display = 'none';
+
+  if(!clients.length) {
+    grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text3);">Nenhum cliente cadastrado.</div>';
+    grid.style.display='block'; return;
+  }
+
+  grid.innerHTML = clients.map((c,i) => {
+    const initials = c.nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+    const bg = BG_COLORS[i % BG_COLORS.length];
+    const has = !!c.meta_account_id;
+    return '<div class="acc-card" ' +
+      'data-username="' + esc(c.username) + '" ' +
+      'data-nome="' + esc(c.nome) + '" ' +
+      'data-account="' + esc(c.meta_account_id||'') + '" ' +
+      'onclick="selectAccountCard(this)">' +
+      '<div class="acc-avatar" style="background:linear-gradient('+bg+')">'+esc(initials)+'</div>' +
+      '<div class="acc-name">'+esc(c.nome)+'</div>' +
+      '<div class="acc-id">'+(has?esc(c.meta_account_id):'—')+'</div>' +
+      '<div class="acc-badge '+(has?'ok':'err')+'">'+(has?'✓ Conta configurada':'⚠️ Sem conta')+'</div>' +
+    '</div>';
+  }).join('');
+  grid.style.display = 'grid';
+}
+
+function filterAccounts(q) {
+  if(!q) { renderGrid(allClients); return; }
+  renderGrid(allClients.filter(c =>
+    c.nome.toLowerCase().includes(q.toLowerCase()) ||
+    (c.meta_account_id||'').includes(q)
+  ));
+}
+
+function selectAccountCard(el) {
+  const username  = el.getAttribute('data-username');
+  const nome      = el.getAttribute('data-nome');
+  const accountId = el.getAttribute('data-account');
+  console.log('selectAccountCard:', username, nome, accountId);
+  selectAccount(username, nome, accountId);
+}
+
+function selectAccount(username, nome, accountId) {
+  if(!accountId) { alert('Cliente "'+nome+'" não tem conta configurada no Supabase.'); return; }
+  console.log('[selectAccount] Setting account:', accountId, 'for:', nome);
+  sessionStorage.setItem('ngp_viewing_account', accountId);
+  sessionStorage.setItem('ngp_viewing_name', nome);
+
+  // Viewing bar
+  const initials = nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const idx = allClients.findIndex(c=>c.username===username);
+  const bg  = BG_COLORS[idx >= 0 ? idx % BG_COLORS.length : 0];
+  document.getElementById('v-av').textContent  = initials;
+  document.getElementById('v-av').style.background = 'linear-gradient('+bg+')';
+  document.getElementById('v-name').textContent = nome;
+  document.getElementById('v-id').textContent   = 'Conta: '+accountId;
+
+  // Reset TUDO antes de carregar nova conta
+  allCampaigns = [];
+  chartItems = []; chartAdsets = []; chartAds = [];
+  chartsLoaded = false;
+
+  // Limpa KPIs
+  ['kpi-fin','kpi-res','kpi-reach'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = '';
+  });
+
+  // Limpa tabela
+  const tb = document.getElementById('table-body');
+  if(tb) tb.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--text3);"><div class="spinner" style="margin:0 auto 8px;"></div>Carregando...</td></tr>';
+
+  // Limpa gráficos
+  Object.keys(charts).forEach(k => { if(charts[k]){charts[k].destroy();delete charts[k];} });
+  const grid = document.getElementById('chart-widget-grid');
+  if(grid) grid.innerHTML = '';
+
+  // Limpa acordeão
+  const accList = document.getElementById('acc-list');
+  if(accList) accList.innerHTML = '';
+  Object.keys(accOpen).forEach(k => delete accOpen[k]);
+
+  // Switch screens
+  document.getElementById('screen-select').style.display    = 'none';
+  document.getElementById('screen-dashboard').style.display = 'block';
+  document.getElementById('header-filters').style.display   = 'flex';
+  document.getElementById('page-title').textContent = nome;
+
+  // Volta para aba resumo
+  ['resumo','campanhas','graficos'].forEach(p => {
+    const el = document.getElementById('sub-'+p);
+    if(el) el.style.display = 'none';
+  });
+  const sub = document.getElementById('sub-resumo');
+  if(sub) sub.style.display = 'block';
+  document.querySelectorAll('#screen-dashboard .bd-tab').forEach((b,i) => {
+    b.classList.toggle('active', i===0);
+  });
+
+  loadData();
+}
+
+function backToAccounts() {
+  sessionStorage.removeItem('ngp_viewing_account');
+  sessionStorage.removeItem('ngp_viewing_name');
+  document.getElementById('screen-select').style.display    = 'block';
+  document.getElementById('screen-dashboard').style.display = 'none';
+  document.getElementById('header-filters').style.display   = 'none';
+  document.getElementById('page-title').textContent = 'Selecionar conta';
+  allCampaigns = [];
+  // Reset search and re-render grid
+  document.getElementById('acc-search').value = '';
+  renderGrid(allClients);
+}
+
+// ── META PROXY ──
+async function metaCall(endpoint, params={}) {
+  const viewing = sessionStorage.getItem('ngp_viewing_account'); // account_id do cliente selecionado
+  const token   = sessionStorage.getItem('adsboard_meta_token');
+
+  // Use proxy — SEMPRE passa account_id do cliente selecionado
+  if(sess) {
+    const res = await fetch(SURL+'/functions/v1/meta-proxy', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+      body: JSON.stringify({
+        session_token: sess,
+        endpoint,
+        params,
+        account_id: viewing || null
+      })
+    });
+    if(!res.ok){
+      const e=await res.json().catch(()=>({}));
+      const errObj=e.error||e;
+      const msg=typeof errObj==='string'?errObj:(errObj.message||errObj.error_user_msg||errObj.error_user_title||JSON.stringify(errObj));
+      throw new Error('HTTP '+res.status+': '+msg);
+    }
+    return res.json();
+  }
+
+  // Direct fallback
+  const qs = new URLSearchParams({...params, access_token: token});
+  const res = await fetch(`https://graph.facebook.com/v19.0/${endpoint}?${qs}`);
+  return res.json();
+}
+
+function parseIns(ins) {
+  const actions=ins.actions||[], av=ins.action_values||[];
+  const spend=parseFloat(ins.spend||0);
+  const purVal=parseFloat(av.find(a=>a.action_type==='purchase')?.value||0);
+  const roasArr=ins.purchase_roas||[];
+  let roas=roasArr.length?parseFloat(roasArr[0].value):0;
+  if(!roas&&purVal>0&&spend>0) roas=purVal/spend;
+  return {
+    spend, impressions:parseInt(ins.impressions||0),
+    clicks:parseInt(ins.clicks||0), ctr:parseFloat(ins.ctr||0), cpc:parseFloat(ins.cpc||0),
+    conversations:Math.round(parseFloat(actions.find(a=>a.action_type?.includes('messaging_conversation_started')||a.action_type?.includes('total_messaging'))?.value||0)),
+    leads:Math.round(parseFloat(actions.find(a=>a.action_type==='lead'||a.action_type==='leadgen_grouped')?.value||0)),
+    purchases:Math.round(parseFloat(actions.find(a=>a.action_type==='purchase')?.value||0)),
+    purchaseValue:purVal, roas:parseFloat(roas.toFixed(2))
+  };
+}
+
+async function loadData() {
+  const accountId = sessionStorage.getItem('ngp_viewing_account');
+  if(!accountId) return;
+
+  showLoading('Buscando campanhas...');
+  try {
+    const account = accountId.startsWith('act_') ? accountId : 'act_'+accountId;
+    const cr = await metaCall('{account_id}/campaigns', {
+      fields:'id,name,status,objective,daily_budget,lifetime_budget',
+      limit:'100'
+    });
+    if(cr.error) throw new Error(cr.error.message);
+    const campaigns = cr.data||[];
+    if(!campaigns.length) throw new Error('Nenhuma campanha encontrada.');
+
+    showLoading('Buscando métricas ('+campaigns.length+' campanhas)...');
+    allCampaigns = [];
+    const dateParam = getDateParam();
+
+    for(let i=0; i<campaigns.length; i+=10) {
+      const batch = campaigns.slice(i,i+10);
+      await Promise.all(batch.map(async c => {
+        try {
+          const ir = await metaCall(c.id+'/insights', {
+            fields:'impressions,clicks,spend,ctr,cpc,actions,action_values,purchase_roas',
+            [dateParam.split('=')[0]]: dateParam.split('=')[1]
+          });
+          const ins = ir.data?.[0]||{};
+          allCampaigns.push({id:c.id,name:c.name,status:c.status,
+            objective:(c.objective||'').replace(/_/g,' ').toLowerCase(),
+            ...parseIns(ins)});
+        } catch(_) {
+          allCampaigns.push({id:c.id,name:c.name,status:c.status,objective:'',
+            spend:0,impressions:0,clicks:0,ctr:0,cpc:0,conversations:0,leads:0,purchases:0,purchaseValue:0,roas:0});
+        }
+      }));
+    }
+
+    renderKPIs(); renderTable(); renderCharts();
+  } catch(e) {
+    document.getElementById('table-body').innerHTML=
+      '<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--red);">'+esc(e.message)+'</td></tr>';
+  }
+  hideLoading();
+}
+
+function onPeriodChange() { currentPeriod=document.getElementById('period-filter').value; loadData(); }
+
+function kpiCard(label, value, sub='', cls='') {
+  return `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value ${cls}">${value}</div><div class="kpi-sub">${sub}</div></div>`;
+}
+
+function renderKPIs() {
+  const tSpend=allCampaigns.reduce((s,c)=>s+c.spend,0);
+  const tImp=allCampaigns.reduce((s,c)=>s+c.impressions,0);
+  const tClk=allCampaigns.reduce((s,c)=>s+c.clicks,0);
+  const tConv=allCampaigns.reduce((s,c)=>s+c.conversations,0);
+  const tLeads=allCampaigns.reduce((s,c)=>s+c.leads,0);
+  const tPur=allCampaigns.reduce((s,c)=>s+c.purchases,0);
+  const tRev=allCampaigns.reduce((s,c)=>s+c.purchaseValue,0);
+  const avgCtr=tImp>0?(tClk/tImp*100):0;
+  const avgRoas=tSpend>0?tRev/tSpend:0;
+  const avgCpc=tClk>0?tSpend/tClk:0;
+  const act=allCampaigns.filter(c=>c.status==='ACTIVE').length;
+
+  document.getElementById('kpi-fin').innerHTML = [
+    kpiCard('Investido','R$ '+fmt(tSpend),act+' campanhas ativas'),
+    kpiCard('Receita',tRev>0?'R$ '+fmt(tRev):'N/A',tPur>0?tPur+' compras':'—'),
+    kpiCard('ROAS',avgRoas>0?avgRoas.toFixed(2)+'x':'N/A','retorno por R$ 1 gasto',avgRoas>=3?'good':avgRoas>=1.5?'warn':''),
+    kpiCard('CPC médio',tClk>0?'R$ '+fmt(avgCpc):'N/A',fmtN(tClk)+' cliques'),
+  ].join('');
+
+  document.getElementById('kpi-res').innerHTML = [
+    kpiCard('Conversas',fmtN(tConv),tConv>0?'R$ '+fmt(tSpend/tConv)+'/conv':'—'),
+    kpiCard('Leads',fmtN(tLeads),tLeads>0?'R$ '+fmt(tSpend/tLeads)+'/lead':'—'),
+    kpiCard('Compras',fmtN(tPur),tPur>0?'R$ '+fmt(tSpend/tPur)+'/compra':'—'),
+    kpiCard('Resultado',tConv>0?fmtN(tConv)+' conv':tLeads>0?fmtN(tLeads)+' leads':tPur>0?fmtN(tPur)+' compras':'—','principal'),
+  ].join('');
+
+  document.getElementById('kpi-reach').innerHTML = [
+    kpiCard('Impressões',fmtI(tImp),'alcance total'),
+    kpiCard('Cliques',fmtN(tClk),'no link'),
+    kpiCard('CTR médio',avgCtr.toFixed(2)+'%',fmtI(tImp)+' impressões',avgCtr>=2?'good':avgCtr>=1?'warn':''),
+    kpiCard('Campanhas',allCampaigns.length+' total',act+' ativas / '+(allCampaigns.length-act)+' pausadas'),
+  ].join('');
+}
+
+function filterTable(q='') {
+  const status = document.getElementById('status-filter').value;
+  const list = allCampaigns.filter(c =>
+    (!q||c.name.toLowerCase().includes(q.toLowerCase())) &&
+    (!status||c.status===status)
+  ).sort((a,b)=>b.spend-a.spend);
+
+  document.getElementById('table-body').innerHTML = list.map(c => {
+    const dot = c.status==='ACTIVE'?'#22c55e':c.status==='PAUSED'?'#f59e0b':'#4a5168';
+    const lbl = c.status==='ACTIVE'?'Ativa':c.status==='PAUSED'?'Pausada':'Arq.';
+    const rc  = c.roas>=3?'td-good':c.roas>=1.5?'td-warn':c.roas>0?'td-bad':'';
+    return `<tr>
+      <td class="td-name" title="${esc(c.name)}">${esc(c.name)}</td>
+      <td><span class="status-dot" style="background:${dot}"></span>${lbl}</td>
+      <td class="td-mono">R$ ${fmt(c.spend)}</td>
+      <td class="td-mono">${fmtI(c.impressions)}</td>
+      <td class="td-mono">${fmtN(c.clicks)}</td>
+      <td class="td-mono ${c.ctr>=2?'td-good':c.ctr>=1?'td-warn':''}">${c.ctr>0?c.ctr.toFixed(2)+'%':'—'}</td>
+      <td class="td-mono">${c.cpc>0?'R$ '+fmt(c.cpc):'—'}</td>
+      <td class="td-mono">${c.conversations>0?fmtN(c.conversations):'—'}</td>
+      <td class="td-mono">${c.leads>0?fmtN(c.leads):'—'}</td>
+      <td class="td-mono">${c.purchases>0?fmtN(c.purchases):'—'}</td>
+      <td class="td-mono">${c.purchaseValue>0?'R$ '+fmt(c.purchaseValue):'—'}</td>
+      <td class="td-mono ${rc}">${c.roas>0?c.roas.toFixed(2)+'x':'—'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--text3);">Nenhuma campanha encontrada</td></tr>';
+}
+
+function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+
+function renderCharts() {
+  const top = [...allCampaigns].sort((a,b)=>b.spend-a.spend).slice(0,8);
+
+  // Bar
+  destroyChart('chart-bar');
+  const barEl = document.getElementById('chart-bar');
+  if(barEl) charts['chart-bar'] = new Chart(barEl,{
+    type:'bar',
+    data:{labels:top.map(c=>c.name.length>20?c.name.slice(0,20)+'…':c.name),
+      datasets:[{data:top.map(c=>c[chartMetric]||c.spend),backgroundColor:top.map((_,i)=>COLORS[i%COLORS.length]+'cc'),borderRadius:4,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{color:'#4a5168',font:{size:10}},border:{display:false}},
+              y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a5168',font:{size:10}},border:{display:false}}},
+      animation:{duration:400}}
+  });
+
+  // Donut
+  destroyChart('chart-donut');
+  const total = top.reduce((s,c)=>s+c.spend,0);
+  const donutEl = document.getElementById('chart-donut');
+  if(donutEl) charts['chart-donut'] = new Chart(donutEl,{
+    type:'doughnut',
+    data:{labels:top.map(c=>c.name.length>18?c.name.slice(0,18)+'…':c.name),
+      datasets:[{data:top.map(c=>c.spend),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{display:true,position:'bottom',labels:{color:'#8b92a5',font:{size:10},boxWidth:8,padding:8,usePointStyle:true}},
+        tooltip:{callbacks:{label:ctx=>{const pct=total>0?((ctx.parsed/total)*100).toFixed(1):'0';return ` R$ ${fmt(ctx.parsed)} (${pct}%)`;}}}},
+      animation:{duration:400}}
+  });
+}
+
+function switchChart(metric, btn) {
+  chartMetric = metric;
+  document.querySelectorAll('.chart-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCharts();
+}
+
+
+// ── BREAKDOWN ──
+let currentBreakdown='none', bdMetric='spend';
+function setBreakdown(type,btn){
+  currentBreakdown=type;
+  document.querySelectorAll('.bd-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const mr=document.getElementById('bd-metric-row');
+  const al=document.getElementById('acc-list');
+  const bc=document.getElementById('bd-content');
+  if(type==='none'){mr.style.display='none';al.style.display='block';bc.style.display='none';}
+  else{mr.style.display='block';al.style.display='none';bc.style.display='block';loadBreakdown(type);}
+}
+function setBdMetric(m,btn){
+  bdMetric=m;
+  document.querySelectorAll('.bd-metric-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(currentBreakdown!=='none')loadBreakdown(currentBreakdown);
+}
+async function loadBreakdown(type){
+  const bc=document.getElementById('bd-content');
+  bc.innerHTML='<div style="text-align:center;padding:32px;"><div class="spinner"></div></div>';
+  try{
+    if(type==='creative'){await loadCreativeBreakdown();return;}
+    const bdMap={gender:'gender',age:'age',region:'region',device:'impression_device'};
+    const bdParam=bdMap[type];
+    const activeCamps=allCampaigns.filter(c=>c.status==='ACTIVE').slice(0,5);
+    if(!activeCamps.length){bc.innerHTML='<div class="empty">Nenhuma campanha ativa.</div>';return;}
+    const aggregated={};
+    await Promise.all(activeCamps.map(async camp=>{
+      try{
+        const d=await metaCall(camp.id+'/insights',{
+          fields:'impressions,clicks,spend,ctr,actions,action_values',
+          breakdowns:bdParam,
+          [getDateParam().split('=')[0]]:getDateParam().split('=')[1],limit:'50'
+        });
+        (d.data||[]).forEach(row=>{
+          const key=row[bdParam]||'Desconhecido';
+          if(!aggregated[key])aggregated[key]={label:key,spend:0,impressions:0,clicks:0,conversations:0,leads:0,purchases:0,count:0};
+          const g=aggregated[key];
+          const actions=row.actions||[];
+          g.spend+=parseFloat(row.spend||0);
+          g.impressions+=parseInt(row.impressions||0);
+          g.clicks+=parseInt(row.clicks||0);
+          g.conversations+=Math.round(parseFloat(actions.find(a=>a.action_type?.includes('messaging_conversation_started')||a.action_type?.includes('total_messaging'))?.value||0));
+          g.leads+=Math.round(parseFloat(actions.find(a=>a.action_type==='lead'||a.action_type==='leadgen_grouped')?.value||0));
+          g.purchases+=Math.round(parseFloat(actions.find(a=>a.action_type==='purchase')?.value||0));
+        });
+      }catch(_){}
+    }));
+    Object.values(aggregated).forEach(g=>{g.ctr=g.impressions>0?(g.clicks/g.impressions*100):0;g.result=g.conversations||g.leads||g.purchases||0;});
+    const sortKey=bdMetric==='result'?'result':bdMetric==='ctr'?'ctr':bdMetric;
+    const rows=Object.values(aggregated).sort((a,b)=>b[sortKey]-a[sortKey]);
+    const maxVal=Math.max(...rows.map(r=>r[sortKey]||0),0.001);
+    const totalSpend=rows.reduce((s,r)=>s+r.spend,0);
+    const labelMap={male:'👨 Masculino',female:'👩 Feminino',unknown:'❓ Desconhecido'};
+    const stateMap={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
+    const titles={gender:'👤 Por Gênero',age:'🎂 Por Faixa Etária',region:'📍 Por Estado',device:'📱 Por Dispositivo'};
+    const metricLabels={spend:'Gasto',impressions:'Impressões',clicks:'Cliques',ctr:'CTR',result:'Resultado'};
+    const barColors={spend:'#3b82f6',impressions:'#a855f7',clicks:'#14b8a6',ctr:'#f59e0b',result:'#22c55e'};
+    const fmtMetric=(v,m)=>m==='spend'?'R$ '+fmt(v):m==='ctr'?v.toFixed(2)+'%':m==='impressions'?fmtI(v):fmtN(v);
+    bc.innerHTML=`<div class="bd-table-wrap">
+      <div class="bd-table-header"><div class="bd-table-title">${titles[type]||type}</div><div style="font-size:11px;color:var(--text3);">Por ${metricLabels[bdMetric]}</div></div>
+      ${rows.map((r,i)=>{
+        const val=r[sortKey]||0;
+        const pct=maxVal>0?(val/maxVal*100).toFixed(1):0;
+        const spendPct=totalSpend>0?((r.spend/totalSpend)*100).toFixed(1):0;
+        const lbl=esc(labelMap[r.label]||stateMap[r.label]||r.label);
+        const res=r.conversations>0?r.conversations+' conv':r.leads>0?r.leads+' leads':r.purchases>0?r.purchases+' compras':'—';
+        return `<div class="bd-bar-row">
+          <div class="bd-bar-label">${i<3?['🥇','🥈','🥉'][i]+' ':''} ${lbl}</div>
+          <div class="bd-bar-track"><div class="bd-bar-fill" style="width:${pct}%;background:${barColors[bdMetric]||'#3b82f6'};"></div></div>
+          <div class="bd-bar-val">${fmtMetric(val,bdMetric)}</div>
+          <div class="bd-bar-sub">${r.spend>0?'R$ '+fmt(r.spend)+' ('+spendPct+'%)':''}</div>
+          <div style="font-size:10px;color:var(--text3);min-width:80px;text-align:right;">${res}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }catch(e){bc.innerHTML=`<div class="empty" style="color:var(--red);">Erro: ${esc(e.message)}</div>`;}
+}
+async function loadCreativeBreakdown(){
+  const bc=document.getElementById('bd-content');
+  try{
+    const activeCamps=allCampaigns.filter(c=>c.status==='ACTIVE').slice(0,8);
+    if(!activeCamps.length){bc.innerHTML='<div class="empty">Nenhuma campanha ativa.</div>';return;}
+    const allAds=[];
+    await Promise.all(activeCamps.map(async camp=>{
+      try{
+        const d=await metaCall(camp.id+'/ads',{
+          fields:'id,name,status,creative{thumbnail_url,image_url},insights{spend,impressions,clicks,ctr,actions,action_values,purchase_roas}',
+          [getDateParam().split('=')[0]]:getDateParam().split('=')[1],limit:'30'
+        });
+        (d.data||[]).forEach(ad=>{
+          const ins=parseIns(ad.insights?.data?.[0]||{});
+          if(ins.spend>0)allAds.push({...ins,id:ad.id,name:ad.name,campName:camp.name,thumb:ad.creative?.image_url||ad.creative?.thumbnail_url||null});
+        });
+      }catch(_){}
+    }));
+    allAds.sort((a,b)=>bdMetric==='result'?(b.conversations||b.leads||b.purchases||0)-(a.conversations||a.leads||a.purchases||0):b[bdMetric==='ctr'?'ctr':'spend']-a[bdMetric==='ctr'?'ctr':'spend']);
+    const top=allAds.slice(0,12);
+    if(!top.length){bc.innerHTML='<div class="empty">Nenhum anúncio com dados.</div>';return;}
+    bc.innerHTML=`<div style="margin-bottom:12px;font-size:12px;color:var(--text3);">${top.length} criativos</div>
+    <div class="creative-grid-bd">
+      ${top.map((ad,i)=>{
+        const res=ad.conversations>0?(ad.conversations+' conv'):ad.leads>0?(ad.leads+' leads'):ad.purchases>0?(ad.purchases+' compras'):'—';
+        const rc=ad.roas>=3?'var(--green)':ad.roas>=1.5?'var(--amber)':'var(--red)';
+        return `<div class="creative-bd-card">
+          ${i<3?`<div class="creative-bd-rank">${['🥇','🥈','🥉'][i]}</div>`:''}
+          ${ad.thumb?`<img src="${esc(ad.thumb)}" class="creative-bd-thumb" onerror="this.style.display='none'"/>`:`<div class="creative-bd-thumb-ph">🎨</div>`}
+          <div class="creative-bd-info">
+            <div class="creative-bd-name">${esc(ad.name)}</div>
+            <div style="font-size:10px;color:var(--text3);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ad.campName)}</div>
+            <div class="creative-bd-stats">
+              <div class="creative-bd-stat">Gasto<span>R$ ${fmt(ad.spend)}</span></div>
+              <div class="creative-bd-stat">CTR<span>${ad.ctr>0?ad.ctr.toFixed(2)+'%':'—'}</span></div>
+              <div class="creative-bd-stat">Resultado<span style="color:var(--green)">${res}</span></div>
+              ${ad.roas>0?`<div class="creative-bd-stat">ROAS<span style="color:${rc}">${ad.roas.toFixed(2)}x</span></div>`:''}
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }catch(e){bc.innerHTML=`<div class="empty" style="color:var(--red);">Erro: ${esc(e.message)}</div>`;}
+}
+
+// ── ACCORDION ──
+const accOpen={}, adsetOpen={};
+let chartsLoaded=false;
+
+function loadCampaignAccordion(){
+  if(!allCampaigns.length)return;
+  document.getElementById('acc-count').textContent=allCampaigns.length+' campanhas';
+  renderAccordion(allCampaigns);
+}
+function filterAccordion(q){
+  const status=document.getElementById('acc-status-filter').value;
+  const sort=document.getElementById('acc-sort-filter').value;
+  let filtered=allCampaigns.filter(c=>(!q||c.name.toLowerCase().includes(q.toLowerCase()))&&(!status||c.status===status));
+  filtered.sort((a,b)=>sort==='roas'?b.roas-a.roas:sort==='ctr'?b.ctr-a.ctr:(b[sort]||0)-(a[sort]||0));
+  renderAccordion(filtered);
+}
+function renderAccordion(list){
+  const el=document.getElementById('acc-list');
+  if(!list.length){el.innerHTML='<div class="acc-loading-msg">Nenhuma campanha encontrada.</div>';return;}
+  el.innerHTML=list.map(c=>{
+    const sc=c.status==='ACTIVE'?'background:var(--green-dim);color:var(--green)':c.status==='PAUSED'?'background:var(--amber-dim);color:var(--amber)':'background:var(--bg3);color:var(--text3)';
+    const sl=c.status==='ACTIVE'?'Ativa':c.status==='PAUSED'?'Pausada':'Arquivada';
+    const rc=c.roas>=3?'color:var(--green)':c.roas>=1.5?'color:var(--amber)':c.roas>0?'color:var(--red)':'';
+    return `<div class="acc-card${accOpen[c.id]?' open':''}" id="ac-${esc(c.id)}">
+      <div class="acc-header" onclick="toggleCamp('${esc(c.id)}')">
+        <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+        <div style="flex:1"><div class="acc-camp-name">${esc(c.name)}</div><div class="acc-camp-obj">${esc(c.objective)||'campanha'}</div></div>
+        <span class="acc-status" style="${sc}">${sl}</span>
+      </div>
+      <div class="acc-stats">
+        <div class="acc-stat"><div class="acc-stat-label">Investido</div><div class="acc-stat-val">R$ ${fmt(c.spend)}</div></div>
+        <div class="acc-stat"><div class="acc-stat-label">Impressões</div><div class="acc-stat-val">${fmtI(c.impressions)}</div></div>
+        <div class="acc-stat"><div class="acc-stat-label">Cliques</div><div class="acc-stat-val">${fmtN(c.clicks)}</div></div>
+        <div class="acc-stat"><div class="acc-stat-label">CTR</div><div class="acc-stat-val">${c.ctr>0?c.ctr.toFixed(2)+'%':'—'}</div></div>
+        ${c.conversations>0?`<div class="acc-stat"><div class="acc-stat-label">Conversas</div><div class="acc-stat-val" style="color:var(--purple)">${fmtN(c.conversations)}</div></div>`:''}
+        ${c.leads>0?`<div class="acc-stat"><div class="acc-stat-label">Leads</div><div class="acc-stat-val" style="color:var(--teal)">${fmtN(c.leads)}</div></div>`:''}
+        ${c.purchases>0?`<div class="acc-stat"><div class="acc-stat-label">Compras</div><div class="acc-stat-val" style="color:var(--green)">${fmtN(c.purchases)}</div></div>`:''}
+        ${c.roas>0?`<div class="acc-stat"><div class="acc-stat-label">ROAS</div><div class="acc-stat-val" style="${rc}">${c.roas.toFixed(2)}x</div></div>`:''}
+      </div>
+      <div class="acc-adsets" id="adsets-${c.id}">
+        <div class="acc-loading-msg"><div class="spinner" style="width:14px;height:14px;border-width:1.5px;"></div>Carregando conjuntos...</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function toggleCamp(id){
+  const card=document.getElementById('ac-'+id);
+  const wrap=document.getElementById('adsets-'+id);
+  if(!card)return;
+  if(card.classList.contains('open')){card.classList.remove('open');accOpen[id]=false;return;}
+  card.classList.add('open');accOpen[id]=true;
+  if(wrap.dataset.loaded)return;
+  wrap.dataset.loaded='1';
+  try{
+    const d=await metaCall(id+'/adsets',{
+      fields:'id,name,status,insights{spend,impressions,clicks,ctr,actions,action_values,purchase_roas}',
+      [getDateParam().split('=')[0]]:getDateParam().split('=')[1],limit:'50'
+    });
+    const adsets=d.data||[];
+    if(!adsets.length){wrap.innerHTML='<div class="acc-loading-msg" style="color:var(--text3);">Nenhum conjunto encontrado.</div>';return;}
+    wrap.innerHTML=adsets.map(as=>{
+      const ins=parseIns(as.insights?.data?.[0]||{});
+      const sc2=as.status==='ACTIVE'?'color:var(--green)':as.status==='PAUSED'?'color:var(--amber)':'color:var(--text3)';
+      return `<div class="acc-adset" id="aset-${esc(as.id)}">
+        <div class="acc-adset-header" onclick="toggleAdset('${esc(as.id)}','${esc(id)}')">
+          <svg style="width:14px;height:14px;color:var(--text3);transition:transform 0.2s;flex-shrink:0;" class="as-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="acc-adset-name">${esc(as.name)}</span>
+          <span style="font-size:9px;font-weight:700;${sc2}">${as.status==='ACTIVE'?'Ativo':as.status==='PAUSED'?'Pausado':'Arq.'}</span>
+        </div>
+        <div class="acc-adset-stats">
+          <div class="acc-adset-stat">Invest.<span>R$ ${fmt(ins.spend)}</span></div>
+          <div class="acc-adset-stat">Imp.<span>${fmtI(ins.impressions)}</span></div>
+          <div class="acc-adset-stat">CTR<span>${ins.ctr>0?ins.ctr.toFixed(2)+'%':'—'}</span></div>
+          ${ins.conversations>0?`<div class="acc-adset-stat">Conv.<span style="color:var(--purple)">${ins.conversations}</span></div>`:''}
+          ${ins.leads>0?`<div class="acc-adset-stat">Leads<span style="color:var(--teal)">${ins.leads}</span></div>`:''}
+          ${ins.roas>0?`<div class="acc-adset-stat">ROAS<span style="color:var(--green)">${ins.roas.toFixed(2)}x</span></div>`:''}
+        </div>
+        <div class="acc-ads" id="ads-${as.id}">
+          <div class="acc-loading-msg" style="padding:6px 0;"><div class="spinner" style="width:12px;height:12px;border-width:1.5px;"></div>Carregando anúncios...</div>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){wrap.innerHTML=`<div class="acc-loading-msg" style="color:var(--red);">Erro: ${esc(e.message)}</div>`;}
+}
+async function toggleAdset(asId,campId){
+  const row=document.getElementById('aset-'+asId);
+  const wrap=document.getElementById('ads-'+asId);
+  const chev=row?.querySelector('.as-chev');
+  if(!row)return;
+  if(row.classList.contains('open')){row.classList.remove('open');if(chev)chev.style.transform='';return;}
+  row.classList.add('open');if(chev)chev.style.transform='rotate(90deg)';
+  if(wrap.dataset.loaded)return;
+  wrap.dataset.loaded='1';
+  try{
+    const d=await metaCall(asId+'/ads',{
+      fields:'id,name,status,creative{thumbnail_url,image_url},insights{spend,impressions,clicks,ctr,actions,action_values,purchase_roas}',
+      [getDateParam().split('=')[0]]:getDateParam().split('=')[1],limit:'50'
+    });
+    const ads=d.data||[];
+    if(!ads.length){wrap.innerHTML='<div style="font-size:12px;color:var(--text3);padding:4px 0;">Nenhum anúncio.</div>';return;}
+    wrap.innerHTML=ads.map(ad=>{
+      const ins=parseIns(ad.insights?.data?.[0]||{});
+      const thumb=ad.creative?.image_url||ad.creative?.thumbnail_url||null;
+      const res=ins.conversations>0?(ins.conversations+' conv'):ins.leads>0?(ins.leads+' leads'):ins.purchases>0?(ins.purchases+' compras'):'—';
+      return `<div class="acc-ad">
+        ${thumb?`<img src="${esc(thumb)}" class="acc-ad-thumb" onerror="this.style.display='none'"/>`:`<div class="acc-ad-thumb" style="display:flex;align-items:center;justify-content:center;font-size:14px;">🎨</div>`}
+        <div class="acc-ad-name" title="${esc(ad.name)}">${esc(ad.name)}</div>
+        <div class="acc-ad-metrics">
+          <div class="acc-ad-metric"><span>R$ ${fmt(ins.spend)}</span>Gasto</div>
+          <div class="acc-ad-metric"><span>${ins.ctr>0?ins.ctr.toFixed(2)+'%':'—'}</span>CTR</div>
+          <div class="acc-ad-metric"><span>${res}</span>Result.</div>
+          ${ins.roas>0?`<div class="acc-ad-metric"><span style="color:var(--green)">${ins.roas.toFixed(2)}x</span>ROAS</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){wrap.innerHTML=`<div style="font-size:12px;color:var(--red);">${esc(e.message)}</div>`;}
+}
+
+// ── CHARTS TAB ──
+let chartLevel='campaign', chartType='bar', chartLayout=2;
+let chartItems=[], chartAdsets=[], chartAds=[];
+
+const CHART_METRICS=[
+  {key:'spend',label:'Gasto',color:'#3b82f6',fmt:v=>'R$ '+fmt(v)},
+  {key:'impressions',label:'Impressões',color:'#a855f7',fmt:v=>fmtI(v)},
+  {key:'clicks',label:'Cliques',color:'#14b8a6',fmt:v=>fmtN(v)},
+  {key:'ctr',label:'CTR %',color:'#f59e0b',fmt:v=>v.toFixed(2)+'%'},
+  {key:'cpc',label:'CPC',color:'#06b6d4',fmt:v=>'R$ '+fmt(v)},
+  {key:'conversations',label:'Conversas',color:'#a78bfa',fmt:v=>fmtN(v)},
+  {key:'cpcv',label:'Custo/Conv',color:'#8b5cf6',fmt:v=>v>0?'R$ '+fmt(v):'—',calc:c=>c.conversations>0?c.spend/c.conversations:0},
+  {key:'leads',label:'Leads',color:'#2dd4bf',fmt:v=>fmtN(v)},
+  {key:'cpl',label:'CPL',color:'#0d9488',fmt:v=>v>0?'R$ '+fmt(v):'—',calc:c=>c.leads>0?c.spend/c.leads:0},
+  {key:'purchases',label:'Compras',color:'#22c55e',fmt:v=>fmtN(v)},
+  {key:'purchaseValue',label:'Receita',color:'#16a34a',fmt:v=>'R$ '+fmt(v)},
+  {key:'roas',label:'ROAS',color:'#f5a623',fmt:v=>v>0?v.toFixed(2)+'x':'—'},
+  {key:'cpa',label:'CPA',color:'#ea580c',fmt:v=>v>0?'R$ '+fmt(v):'—',calc:c=>c.purchases>0?c.spend/c.purchases:0},
+];
+let activeChartMetrics=new Set(['spend','impressions','clicks','ctr','conversations','roas']);
+function getMetricVal(m,c){if(m.calc)return m.calc(c)||0;return c[m.key]||0;}
+
+function loadCharts(){
+  chartsLoaded=true;
+  const campSel=document.getElementById('cg-camp-sel');
+  campSel.innerHTML='<option value="">Todas</option>';
+  [...allCampaigns].sort((a,b)=>b.spend-a.spend).forEach(c=>{
+    const opt=document.createElement('option');opt.value=c.id;opt.textContent=(c.status==='ACTIVE'?'● ':'○ ')+c.name;campSel.appendChild(opt);
+  });
+  renderMetricPills();
+  chartItems=[...allCampaigns].sort((a,b)=>b.spend-a.spend);
+  renderChartWidgets();
+}
+function renderMetricPills(){
+  const el=document.getElementById('chart-metric-pills');if(!el)return;
+  el.innerHTML=CHART_METRICS.map(m=>`<div class="metric-pill ${activeChartMetrics.has(m.key)?'active':''}" onclick="toggleChartMetric('${m.key}',this)"><span class="metric-pill-dot" style="background:${m.color};"></span>${m.label}</div>`).join('');
+}
+function toggleChartMetric(key,el){if(activeChartMetrics.has(key))activeChartMetrics.delete(key);else activeChartMetrics.add(key);el.classList.toggle('active');renderChartWidgets();}
+function setChartLevel(level,btn){
+  chartLevel=level;
+  document.querySelectorAll('.chart-lvl-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  document.getElementById('cg-adset-wrap').style.display=level!=='campaign'?'flex':'none';
+  document.getElementById('cg-ad-wrap').style.display=level==='ad'?'flex':'none';
+  if(level==='campaign'){chartItems=[...allCampaigns].sort((a,b)=>b.spend-a.spend);renderChartWidgets();}
+  else loadChartData();
+}
+function setChartType(type,btn){chartType=type;document.querySelectorAll('#sub-graficos .bd-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderChartWidgets();}
+function setChartLayout(n,btn){
+  chartLayout=n;document.querySelectorAll('[onclick^="setChartLayout"]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const grid=document.getElementById('chart-widget-grid');
+  if(grid)grid.style.gridTemplateColumns=n===1?'1fr':n===3?'repeat(3,1fr)':'repeat(2,1fr)';
+  renderChartWidgets();
+}
+function onChartCampChange(){if(chartLevel!=='campaign')loadChartData();}
+function onChartAdsetChange(){if(chartLevel==='ad')loadChartData();}
+async function loadChartData(){
+  const campId=document.getElementById('cg-camp-sel').value;
+  const adsetId=document.getElementById('cg-adset-sel')?.value;
+  const loading=document.getElementById('chart-loading');
+  const grid=document.getElementById('chart-widget-grid');
+  if(chartLevel==='campaign'){chartItems=campId?allCampaigns.filter(c=>c.id===campId):[...allCampaigns].sort((a,b)=>b.spend-a.spend);renderChartWidgets();return;}
+  loading.style.display='block';grid.style.display='none';
+  try{
+    if(chartLevel==='adset'){
+      const campIds=campId?[campId]:allCampaigns.filter(c=>c.status==='ACTIVE').map(c=>c.id).slice(0,10);
+      chartAdsets=[];
+      await Promise.all(campIds.map(async cid=>{
+        const d=await metaCall(cid+'/adsets',{fields:'id,name,status,insights{spend,impressions,clicks,ctr,cpc,actions,action_values,purchase_roas}',[getDateParam().split('=')[0]]:getDateParam().split('=')[1],limit:'50'});
+        const camp=allCampaigns.find(c=>c.id===cid);
+        (d.data||[]).forEach(as=>{const ins=parseIns(as.insights?.data?.[0]||{});chartAdsets.push({id:as.id,name:as.name,campName:camp?.name||'',status:as.status,...ins});});
+      }));
+      const adsetSel=document.getElementById('cg-adset-sel');
+      adsetSel.innerHTML='<option value="">Todos ('+chartAdsets.length+')</option>';
+      chartAdsets.forEach(as=>{const opt=document.createElement('option');opt.value=as.id;opt.textContent=as.name;adsetSel.appendChild(opt);});
+      chartItems=[...chartAdsets].sort((a,b)=>b.spend-a.spend);
+    } else if(chartLevel==='ad'){
+      const sourceIds=adsetId?[adsetId]:(chartAdsets.length?chartAdsets.map(a=>a.id).slice(0,15):[]);
+      chartAds=[];
+      await Promise.all(sourceIds.slice(0,15).map(async sid=>{
+        const d=await metaCall(sid+'/ads',{fields:'id,name,status,creative{thumbnail_url,image_url},insights{spend,impressions,clicks,ctr,cpc,actions,action_values,purchase_roas}',[getDateParam().split('=')[0]]:getDateParam().split('=')[1],limit:'30'});
+        (d.data||[]).forEach(ad=>{const ins=parseIns(ad.insights?.data?.[0]||{});chartAds.push({id:ad.id,name:ad.name,status:ad.status,thumb:ad.creative?.image_url||ad.creative?.thumbnail_url||null,...ins});});
+      }));
+      const adSel=document.getElementById('cg-ad-sel');
+      adSel.innerHTML='<option value="">Todos ('+chartAds.length+')</option>';
+      chartAds.forEach(ad=>{const opt=document.createElement('option');opt.value=ad.id;opt.textContent=ad.name;adSel.appendChild(opt);});
+      chartItems=[...chartAds].sort((a,b)=>b.spend-a.spend);
+    }
+  }catch(e){console.error(e);}
+  loading.style.display='none';grid.style.display='';
+  renderChartWidgets();
+}
+function renderChartWidgets(){
+  const grid=document.getElementById('chart-widget-grid');if(!grid)return;
+  let items=[...chartItems];
+  const adId=document.getElementById('cg-ad-sel')?.value;
+  const asId=document.getElementById('cg-adset-sel')?.value;
+  if(adId&&chartLevel==='ad')items=chartAds.filter(a=>a.id===adId);
+  else if(asId&&chartLevel==='adset')items=chartAdsets.filter(a=>a.id===asId);
+  if(!items.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1;">← Selecione filtros e clique Carregar</div>';return;}
+  const metrics=CHART_METRICS.filter(m=>activeChartMetrics.has(m.key));
+  if(!metrics.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1;">← Selecione métricas acima</div>';return;}
+  const labels=items.map(c=>c.name.length>18?c.name.slice(0,18)+'…':c.name);
+  Object.keys(charts).filter(k=>k.startsWith('cw-')).forEach(k=>{if(charts[k]){charts[k].destroy();delete charts[k];}});
+  grid.innerHTML=metrics.map((m,i)=>`<div class="chart-widget"><div class="chart-widget-header"><div class="chart-widget-title"><span style="width:8px;height:8px;border-radius:50%;background:${m.color};display:inline-block;"></span>${m.label}</div></div><div class="chart-widget-body" style="height:${chartLayout===1?'280px':'220px'};"><canvas id="cw-${m.key}-${i}"></canvas></div></div>`).join('');
+  setTimeout(()=>{metrics.forEach((m,i)=>{const el=document.getElementById('cw-'+m.key+'-'+i);if(!el)return;drawOneChart('cw-'+m.key+'-'+i,m,labels,items.map(c=>getMetricVal(m,c)));});},50);
+}
+function drawOneChart(canvasId,m,labels,vals){
+  if(charts[canvasId]){charts[canvasId].destroy();delete charts[canvasId];}
+  const el=document.getElementById(canvasId);if(!el)return;
+  const type=chartType==='horizontalBar'?'bar':chartType;
+  const isHoriz=chartType==='horizontalBar',isDoughnut=type==='doughnut',isRadar=type==='radar';
+  const data=isRadar?vals.map(v=>{const mx=Math.max(...vals,0.001);return(v/mx*100);}):vals;
+  charts[canvasId]=new Chart(el,{
+    type:isRadar?'radar':isDoughnut?'doughnut':'bar',
+    data:{labels,datasets:[{label:m.label,data,backgroundColor:isDoughnut?COLORS.map(c=>c+'cc'):m.color+'cc',borderColor:m.color,borderWidth:type==='line'?2:0,borderRadius:type==='bar'?4:0,fill:type==='line'?{target:'origin',above:m.color+'22'}:false,tension:0.35,pointRadius:type==='line'?4:0,hoverOffset:isDoughnut?6:0,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:350},
+      plugins:{legend:{display:isDoughnut,position:'bottom',labels:{color:'#8b92a5',font:{size:10},boxWidth:8,padding:8,usePointStyle:true}},tooltip:{callbacks:{label:ctx=>{const v=isDoughnut?ctx.parsed:isHoriz?ctx.parsed.x:ctx.parsed.y;return ' '+m.label+': '+m.fmt(isRadar?vals[ctx.dataIndex]:v);}}}},
+      indexAxis:!isDoughnut&&!isRadar?isHoriz?'y':'x':undefined,
+      scales:isDoughnut||isRadar?isRadar?{r:{grid:{color:'rgba(255,255,255,0.06)'},angleLines:{color:'rgba(255,255,255,0.06)'},ticks:{display:false},pointLabels:{color:'#8b92a5',font:{size:9}}}}:{}:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a5168',font:{size:9},maxRotation:isHoriz?0:30,callback:isHoriz?v=>m.fmt(v):undefined},border:{display:false}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a5168',font:{size:9},callback:!isHoriz?v=>m.fmt(v):undefined},border:{display:false}}
+      }}
+  });
+}
+
+// ── START ──
+init();
+</script>
+</body>
+</html>
