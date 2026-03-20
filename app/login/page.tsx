@@ -1,0 +1,115 @@
+'use client'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { setSession, getSession } from '@/lib/auth'
+import { SURL, ANON } from '@/lib/constants'
+import styles from './login.module.css'
+
+export default function LoginPage() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const [tab, setTab] = useState<'cliente' | 'ngp'>('cliente')
+  const [user, setUser] = useState('')
+  const [pass, setPass] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [loadingMsg, setLoadingMsg] = useState('Verificando...')
+
+  useEffect(() => {
+    const sess = getSession()
+    if (sess?.auth === '1') {
+      router.replace(sess.role === 'ngp' ? '/dashboard' : '/cliente')
+    }
+  }, [router])
+
+  async function doLogin() {
+    if (!user || !pass) { setError('Preencha todos os campos.'); return }
+    setLoading(true); setError('')
+    try {
+      const res = await fetch(`${SURL}/functions/v1/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${ANON}` },
+        body: JSON.stringify({ username: user.trim().toLowerCase(), password: pass, role: tab }),
+      })
+      const data = await res.json()
+      if (!res.ok || data.error) { setError(data.error || 'Erro ao fazer login.'); setLoading(false); return }
+
+      setSession({
+        auth: '1',
+        session: data.session_token,
+        user: data.user.nome,
+        role: data.user.role,
+        username: data.user.username,
+        expires: data.expires_at,
+        metaToken: data.user.meta_token,
+        metaAccount: data.user.meta_account_id,
+      })
+
+      setLoadingMsg(`Bem-vindo, ${data.user.nome}!`)
+      const returnUrl = params.get('returnUrl')
+      setTimeout(() => {
+        router.replace(returnUrl ? decodeURIComponent(returnUrl) : data.user.role === 'ngp' ? '/dashboard' : '/cliente')
+      }, 900)
+    } catch (e: unknown) {
+      setError('Erro de conexão: ' + (e instanceof Error ? e.message : 'Tente novamente.'))
+      setLoading(false)
+    }
+  }
+
+  return (
+    <>
+      {loading && (
+        <div className={styles.loadingOverlay}>
+          <div className={styles.spinner} />
+          <p>{loadingMsg}</p>
+        </div>
+      )}
+      <div className={styles.wrap}>
+        <div className={styles.logoArea}>
+          <div className={styles.logoMark}>
+            <svg viewBox="0 0 24 24" fill="white" width={26} height={26}>
+              <path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm14 3a4 4 0 110-8 4 4 0 010 8z"/>
+            </svg>
+          </div>
+          <div className={styles.logoText}>NGP <span>Dashboard</span></div>
+          <div className={styles.logoSub}>Plataforma de gestão de campanhas</div>
+        </div>
+
+        <div className={styles.tabs}>
+          <button className={`${styles.tabBtn} ${tab === 'cliente' ? styles.active : ''}`} onClick={() => { setTab('cliente'); setError('') }}>
+            👤 Cliente
+          </button>
+          <button className={`${styles.tabBtn} ${tab === 'ngp' ? styles.active : ''}`} onClick={() => { setTab('ngp'); setError('') }}>
+            🚀 NGP
+          </button>
+        </div>
+
+        <div className={styles.card}>
+          <div className={`${styles.badge} ${tab === 'cliente' ? styles.badgeC : styles.badgeN}`}>
+            {tab === 'cliente' ? '👤 Área do Cliente' : '🚀 Área NGP'}
+          </div>
+          {error && <div className={styles.err}>{error}</div>}
+          <div className={styles.field}>
+            <label>Usuário</label>
+            <input type="text" placeholder="Seu usuário" value={user} onChange={e => setUser(e.target.value)} onKeyDown={e => e.key === 'Enter' && doLogin()} />
+          </div>
+          <div className={styles.field}>
+            <label>Senha</label>
+            <input type="password" placeholder="Sua senha" value={pass} onChange={e => setPass(e.target.value)} onKeyDown={e => e.key === 'Enter' && doLogin()} />
+          </div>
+          <button className={styles.btnLogin} onClick={doLogin} disabled={loading}>
+            {loading ? 'Aguarde...' : 'Entrar'}
+          </button>
+          <p className={styles.hint}>
+            {tab === 'cliente' ? 'Acesso restrito a clientes autorizados' : 'Acesso exclusivo equipe NGP'}
+          </p>
+        </div>
+
+        <div className={styles.dbBadge}>
+          <span className={styles.dbDot} />
+          Conectado ao Supabase
+        </div>
+      </div>
+    </>
+  )
+}
