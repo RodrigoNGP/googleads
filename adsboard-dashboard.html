@@ -57,8 +57,9 @@ body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);height
 .nav-badge{margin-left:auto;background:rgba(204,20,20,0.8);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;}
 .sidebar-footer{padding:12px 10px;border-top:1px solid rgba(255,255,255,0.08);}
 .user-block{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:var(--radius-sm);}
-.user-info{display:flex;align-items:center;gap:8px;}
-.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
+.user-info{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0;}
+.user-info:hover .user-name{color:var(--red);}
+.user-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0;}
 .user-name{font-size:12px;font-weight:500;color:#fff;}
 .btn-logout{background:none;border:none;color:rgba(255,255,255,0.4);cursor:pointer;padding:4px;border-radius:5px;font-size:16px;transition:color 0.15s;}
 .btn-logout:hover{color:var(--red);}
@@ -271,9 +272,9 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
   </nav>
   <div class="sidebar-footer">
     <div class="user-block">
-      <div class="user-info">
+      <div class="user-info" onclick="window.location.href='perfil.html'" title="Meu perfil">
         <div class="user-avatar" id="user-avatar">N</div>
-        <div>
+        <div style="min-width:0;">
           <div class="user-name" id="user-name">NGP</div>
           <div style="font-size:10px;color:rgba(255,255,255,0.35);">Acesso total</div>
         </div>
@@ -511,8 +512,17 @@ if(auth !== '1' || !sess) { window.location.href = 'login.html'; }
 if(role === 'cliente') { window.location.href = 'cliente-dashboard.html'; }
 
 // Update UI
-const uName = sessionStorage.getItem('adsboard_user') || 'NGP';
-document.getElementById('user-avatar').textContent = uName.slice(0,2).toUpperCase();
+const uName   = sessionStorage.getItem('adsboard_user') || 'NGP';
+const uFoto   = sessionStorage.getItem('adsboard_foto') || '';
+const uAvatar = document.getElementById('user-avatar');
+if (uFoto) {
+  const img = document.createElement('img');
+  img.src = uFoto; img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+  img.onerror = () => { img.remove(); uAvatar.textContent = uName.slice(0,2).toUpperCase(); };
+  uAvatar.textContent = ''; uAvatar.appendChild(img);
+} else {
+  uAvatar.textContent = uName.slice(0,2).toUpperCase();
+}
 document.getElementById('user-name').textContent = uName;
 
 function doLogout() {
