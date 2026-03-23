@@ -454,24 +454,14 @@ async function saveToCloud(){
   const btn=document.getElementById('btn-cloud');
   if(btn){btn.textContent='Salvando...';btn.disabled=true;}
   try{
-    let res,data;
-    const payload={dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
-    if(cloudId){
-      res=await fetch(SURL+'/rest/v1/relatorios?id=eq.'+cloudId,{
-        method:'PATCH',
-        headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON,'Prefer':'return=representation'},
-        body:JSON.stringify({...payload,updated_at:new Date().toISOString()})
-      });
-    }else{
-      res=await fetch(SURL+'/rest/v1/relatorios',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON,'Prefer':'return=representation'},
-        body:JSON.stringify(payload)
-      });
-    }
-    data=await res.json();
-    if(!res.ok)throw new Error(JSON.stringify(data));
-    const record=Array.isArray(data)?data[0]:data;
+    const res=await fetch(SURL+'/functions/v1/save-relatorio',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+      body:JSON.stringify({cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''})
+    });
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Erro ao salvar.');
+    const record=data;
     cloudId=record.id;
     const url=new URL(window.location.href);
     url.searchParams.set('id',cloudId);
@@ -480,7 +470,7 @@ async function saveToCloud(){
     const el=document.getElementById('stag');
     if(el){el.textContent='✓ salvo na nuvem';el.style.opacity='1';clearTimeout(savedTimer);savedTimer=setTimeout(()=>{const e=document.getElementById('stag');if(e){e.textContent='✓ salvo';e.style.opacity='0';}},2500);}
   }catch(e){
-    alert('Erro ao salvar na nuvem: '+e.message);
+    alert('Erro ao salvar na nuvem. Tente novamente.');
   }finally{
     const btn=document.getElementById('btn-cloud');
     if(btn){btn.textContent='☁ Salvar na nuvem';btn.disabled=false;}
@@ -502,9 +492,11 @@ async function copyCloudLink(){
   const btn=document.getElementById('btn-copy-link');
   if(btn){btn.textContent='✓ Copiado!';setTimeout(()=>{btn.textContent='Copiar link';},2000);}
 }
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function loadFromCloud(id){
+  if(!id||!UUID_RE.test(id)){alert('ID de relatório inválido.');return;}
   try{
-    const res=await fetch(SURL+'/rest/v1/relatorios?id=eq.'+id+'&select=id,dados',{
+    const res=await fetch(SURL+'/rest/v1/relatorios?id=eq.'+encodeURIComponent(id)+'&select=id,dados',{
       headers:{'apikey':ANON,'Authorization':'Bearer '+ANON}
     });
     const data=await res.json();
@@ -521,7 +513,7 @@ async function loadFromCloud(id){
       if(c.platform==='tiktok'&&!c.tiktokData)c.tiktokData=defaultPlatData();
     });
   }catch(e){
-    alert('Erro ao carregar relatório: '+e.message);
+    alert('Erro ao carregar relatório. Tente novamente.');
   }
 }
 function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}

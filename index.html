@@ -157,7 +157,7 @@ async function doLogin(t) {
     setTimeout(function() { window.location.href = dest; }, 900);
 
   } catch(e) {
-    showErr(t, 'Erro de conexão: ' + e.message);
+    showErr(t, 'Erro de conexão. Verifique sua internet e tente novamente.');
     btn.disabled = false; btn.textContent = 'Entrar';
   }
 }

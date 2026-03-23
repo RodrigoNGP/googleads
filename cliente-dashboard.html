@@ -296,7 +296,7 @@ async function loadAll() {
     document.getElementById('camp-list').innerHTML =
       `<div class="empty">
         <div class="empty-icon">⚠️</div>
-        <p style="margin-bottom:8px;">${e.message}</p>
+        <p style="margin-bottom:8px;">${esc(e.message)}</p>
         <small style="color:var(--text3);">Verifique se o token Meta está configurado no Supabase para sua conta.</small>
       </div>`;
   }

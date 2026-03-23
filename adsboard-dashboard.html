@@ -600,7 +600,7 @@ async function init() {
     renderGrid(allClients);
   } catch(e) {
     console.error('init error:', e);
-    document.getElementById('acc-loading').innerHTML = '<div style="color:var(--red);font-size:13px;">Erro: '+e.message+'</div>';
+    document.getElementById('acc-loading').innerHTML = '<div style="color:var(--red);font-size:13px;">Erro: '+esc(e.message)+'</div>';
   }
 }
 

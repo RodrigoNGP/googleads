@@ -155,12 +155,11 @@ async function doLogin(t) {
     document.getElementById('loading').classList.add('show');
     // Se veio de um link de relatório, volta pra lá após login
     var returnUrl = new URLSearchParams(window.location.search).get('returnUrl');
-    var dest = returnUrl ? decodeURIComponent(returnUrl)
-               : (data.user.role === 'ngp' ? 'adsboard-dashboard.html' : 'cliente-dashboard.html');
+    var dest = safeRedirect(returnUrl) || (data.user.role === 'ngp' ? 'adsboard-dashboard.html' : 'cliente-dashboard.html');
     setTimeout(function() { window.location.href = dest; }, 900);
 
   } catch(e) {
-    showErr(t, 'Erro de conexão: ' + e.message);
+    showErr(t, 'Erro de conexão. Verifique sua internet e tente novamente.');
     btn.disabled = false; btn.textContent = 'Entrar';
   }
 }
@@ -169,6 +168,17 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'Enter') doLogin(tab);
 });
 
+// Valida que returnUrl é uma URL relativa do mesmo domínio (evita Open Redirect)
+function safeRedirect(url) {
+  if (!url) return null;
+  var decoded = decodeURIComponent(url);
+  // Rejeita qualquer URL absoluta (http://, https://, //, etc.)
+  if (/^(https?:)?\/\//i.test(decoded)) return null;
+  // Rejeita protocolos perigosos (javascript:, data:, etc.)
+  if (/^[a-z][a-z0-9+\-.]*:/i.test(decoded)) return null;
+  return decoded;
+}
+
 if (sessionStorage.getItem('adsboard_auth') === '1') {
   // Verifica se sessão ainda é válida
   var token = sessionStorage.getItem('adsboard_session');
@@ -176,8 +186,9 @@ if (sessionStorage.getItem('adsboard_auth') === '1') {
   if (token && expires && new Date(expires) > new Date()) {
     // Se já logado e tem returnUrl, vai pra lá direto
     var returnUrl = new URLSearchParams(window.location.search).get('returnUrl');
-    if (returnUrl) {
-      window.location.href = decodeURIComponent(returnUrl);
+    var dest = safeRedirect(returnUrl);
+    if (dest) {
+      window.location.href = dest;
     } else {
       var savedRole = sessionStorage.getItem('adsboard_role');
       window.location.href = savedRole === 'ngp' ? 'adsboard-dashboard.html' : 'cliente-dashboard.html';
