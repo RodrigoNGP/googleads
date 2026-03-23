@@ -313,6 +313,36 @@ textarea.field{resize:vertical;line-height:1.6}
   .form-wrap{padding:12px 12px 80px}
   .card{padding:18px 16px}
 }
+/* ── META IMPORT MODAL ───────────────────────────────────────────────────── */
+.btn-meta-import{background:#1877F2;color:#fff;border:none;font-weight:700;font-size:11px;padding:7px 14px;border-radius:6px;cursor:pointer;letter-spacing:.03em;transition:opacity .15s}
+.btn-meta-import:hover{opacity:.88}
+.meta-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.meta-overlay.open{display:flex}
+.meta-modal{background:#fff;border-radius:14px;padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.meta-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.meta-modal-title{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;color:#111}
+.meta-modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:#AEAEB2;padding:0;line-height:1;transition:color .15s}
+.meta-modal-close:hover{color:#333}
+.meta-period-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+.meta-pbtn{padding:6px 13px;border-radius:20px;border:1.5px solid #E5E5EA;background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:#6E6E73;transition:all .15s}
+.meta-pbtn.sel{background:#1877F2;border-color:#1877F2;color:#fff}
+.meta-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;border-radius:8px;overflow:hidden;border:1px solid #E5E5EA}
+.meta-table th{background:#0D0D0D;color:#fff;padding:8px 12px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.meta-table td{padding:9px 12px;border-bottom:1px solid #F5F5F7;color:#333}
+.meta-table tr:last-child td{border-bottom:none}
+.meta-table tr:nth-child(even) td{background:#FAFAFA}
+.meta-status{font-size:12px;color:#6E6E73;text-align:center;padding:20px;display:none}
+.meta-status.show{display:block}
+.meta-preview-wrap{display:none}
+.meta-preview-wrap.show{display:block}
+.meta-btn-fill{width:100%;padding:12px;background:#1877F2;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s;margin-top:4px}
+.meta-btn-fill:hover{opacity:.88}
+.meta-btn-fill:disabled{opacity:.4;cursor:not-allowed}
+.meta-ok{background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:12px;font-size:13px;color:#16A34A;font-weight:600;text-align:center;display:none;margin-top:12px}
+.meta-ok.show{display:block}
+.meta-err{background:#FFF3F3;border:1px solid #FECACA;border-radius:8px;padding:12px;font-size:13px;color:#CC1414;font-weight:600;text-align:center;display:none;margin-top:12px}
+.meta-err.show{display:block}
+
 @media print{
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   .no-print{display:none!important}
@@ -436,8 +466,10 @@ const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
   }
 })();
 
-const _sess        = sessionStorage.getItem('adsboard_session') || null;
+const _sess        = sessionStorage.getItem('adsboard_session')    || null;
 const _clienteUser = sessionStorage.getItem('ngp_viewing_username') || null;
+const _metaToken   = sessionStorage.getItem('adsboard_meta_token')  || null;
+const _metaAccount = sessionStorage.getItem('adsboard_meta_account')|| null;
 let cloudId=null;
 
 function loadData(){
@@ -847,6 +879,7 @@ function renderForm(){
       <div style="display:flex;align-items:center"><span class="ngp-badge">NGP</span><span class="topbar-sub">Relatório Semanal</span></div>
       <div style="display:flex;gap:10px;align-items:center">
         <span id="stag" class="saved-tag" style="opacity:0">✓ salvo</span>
+        ${_metaToken&&_metaAccount?`<button class="btn-meta-import no-print" onclick="openMetaImport()">📊 Importar Meta</button>`:''}
         <button id="btn-cloud" class="btn btn-ghost" onclick="saveToCloud()">☁ Salvar na nuvem</button>
         <button class="btn btn-ghost" onclick="showPreview()">Prévia</button>
         <button class="btn btn-red" onclick="doPrint()">⬇ Gerar PDF</button>
@@ -1316,6 +1349,175 @@ function handleImg(type,idx){
   render();
   if(cloudId)showCloudLink();
 })();
+
+// ── META IMPORT ───────────────────────────────────────────────────────────────
+const META_PERIODS = [
+  {label:'Hoje',       preset:'today'},
+  {label:'Ontem',      preset:'yesterday'},
+  {label:'7 dias',     preset:'last_7d'},
+  {label:'14 dias',    preset:'last_14d'},
+  {label:'30 dias',    preset:'last_30d'},
+  {label:'Este mês',   preset:'this_month'},
+  {label:'Mês ant.',   preset:'last_month'},
+];
+let _metaPreset='last_7d', _metaData=null;
+
+function openMetaImport(){
+  document.getElementById('meta-overlay').classList.add('open');
+  renderMetaPeriods();
+  fetchMetaInsights();
+}
+function closeMetaImport(){
+  document.getElementById('meta-overlay').classList.remove('open');
+  _metaData=null;
+}
+
+function renderMetaPeriods(){
+  document.getElementById('meta-periods').innerHTML=META_PERIODS.map(p=>
+    `<button class="meta-pbtn ${_metaPreset===p.preset?'sel':''}" onclick="selectMetaPeriod('${p.preset}')">${p.label}</button>`
+  ).join('');
+}
+
+function selectMetaPeriod(preset){
+  _metaPreset=preset;
+  renderMetaPeriods();
+  fetchMetaInsights();
+}
+
+function fmtBRL(v){
+  const n=parseFloat(v)||0;
+  return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtNum(v){
+  const n=parseInt(v)||0;
+  return n.toLocaleString('pt-BR');
+}
+
+async function fetchMetaInsights(){
+  const status=document.getElementById('meta-status');
+  const preview=document.getElementById('meta-preview');
+  const errEl=document.getElementById('meta-err');
+  status.className='meta-status show'; status.textContent='Buscando dados do Meta Ads...';
+  preview.className='meta-preview-wrap';
+  errEl.className='meta-err';
+
+  try{
+    const fields='spend,reach,impressions,clicks,ctr,actions,cost_per_action_type';
+    const url=`https://graph.facebook.com/v19.0/act_${encodeURIComponent(_metaAccount)}/insights`+
+      `?fields=${fields}&date_preset=${_metaPreset}&access_token=${encodeURIComponent(_metaToken)}`;
+    const res=await fetch(url);
+    const json=await res.json();
+    if(json.error) throw new Error(json.error.message||'Erro na API Meta');
+    const row=json.data&&json.data[0];
+    if(!row) throw new Error('Nenhum dado encontrado para o período selecionado.');
+
+    // Calcula resultado principal (conversões)
+    const actions=row.actions||[];
+    const convTypes=['lead','purchase','complete_registration','subscribe'];
+    let resultados=0, resultLabel='Resultados';
+    for(const a of actions){
+      if(convTypes.some(t=>a.action_type.includes(t))){
+        resultados+=parseInt(a.value)||0;
+        if(a.action_type.includes('lead'))resultLabel='Leads';
+        else if(a.action_type.includes('purchase'))resultLabel='Compras';
+      }
+    }
+    if(!resultados){
+      // fallback: soma todas as actions
+      actions.forEach(a=>{ resultados+=parseInt(a.value)||0; });
+      resultLabel='Resultados';
+    }
+
+    // CPL / CPA calculado
+    const spend=parseFloat(row.spend)||0;
+    const cpl=resultados>0?(spend/resultados):0;
+
+    _metaData={
+      investimento: fmtBRL(spend),
+      resultados:   resultados.toString(),
+      resultLabel,
+      cpl:          fmtBRL(cpl),
+      alcance:      fmtNum(row.reach),
+      impressoes:   fmtNum(row.impressions),
+      cliques:      fmtNum(row.clicks),
+      ctr:          parseFloat(row.ctr||0).toFixed(2)+'%',
+      raw:{spend,resultados,cpl:cpl.toFixed(2),reach:row.reach,impressions:row.impressions,clicks:row.clicks,ctr:row.ctr},
+    };
+
+    status.className='meta-status';
+    preview.className='meta-preview-wrap show';
+    document.getElementById('meta-table-body').innerHTML=`
+      <tr><td><b>Investimento</b></td><td>${_metaData.investimento}</td></tr>
+      <tr><td><b>${_metaData.resultLabel}</b></td><td>${fmtNum(resultados)}</td></tr>
+      <tr><td><b>CPL / CPA</b></td><td>${_metaData.cpl}</td></tr>
+      <tr><td><b>Alcance</b></td><td>${_metaData.alcance}</td></tr>
+      <tr><td><b>Impressões</b></td><td>${_metaData.impressoes}</td></tr>
+      <tr><td><b>Cliques</b></td><td>${_metaData.cliques}</td></tr>
+      <tr><td><b>CTR</b></td><td>${_metaData.ctr}</td></tr>
+    `;
+  }catch(e){
+    _metaData=null;
+    status.className='meta-status';
+    preview.className='meta-preview-wrap';
+    errEl.className='meta-err show';
+    errEl.textContent='Erro: '+e.message;
+  }
+}
+
+function fillMetaIntoReport(){
+  if(!_metaData)return;
+  // Mapeia para as métricas pelo nome (case-insensitive) ou por índice
+  function setMetric(names, value){
+    const idx=D.metricas.findIndex(m=>names.some(n=>m.nome.toLowerCase().includes(n)));
+    if(idx>=0){ D.metricas[idx].resultado=value; }
+  }
+  setMetric(['invest'],                    _metaData.investimento);
+  setMetric(['lead','venda','result','conv'], fmtNum(_metaData.raw.resultados));
+  setMetric(['cpl','cpa','roas'],           _metaData.cpl);
+  setMetric(['alcance','reach'],            _metaData.alcance);
+
+  // Fallback por índice se nenhum nome bateu
+  if(D.metricas[0]&&!D.metricas[0].resultado) D.metricas[0].resultado=_metaData.investimento;
+  if(D.metricas[1]&&!D.metricas[1].resultado) D.metricas[1].resultado=fmtNum(_metaData.raw.resultados);
+  if(D.metricas[2]&&!D.metricas[2].resultado) D.metricas[2].resultado=_metaData.cpl;
+  if(D.metricas[3]&&!D.metricas[3].resultado) D.metricas[3].resultado=_metaData.alcance;
+
+  saveData(); render();
+  document.getElementById('meta-ok').className='meta-ok show';
+  setTimeout(closeMetaImport,1500);
+}
 </script>
+
+<!-- ── META IMPORT MODAL ── -->
+<div id="meta-overlay" class="meta-overlay no-print" onclick="if(event.target===this)closeMetaImport()">
+  <div class="meta-modal">
+    <div class="meta-modal-head">
+      <div class="meta-modal-title">
+        <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        Importar do Meta Ads
+      </div>
+      <button class="meta-modal-close" onclick="closeMetaImport()">×</button>
+    </div>
+
+    <div style="font-size:11px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">Período</div>
+    <div id="meta-periods" class="meta-period-row"></div>
+
+    <div id="meta-status" class="meta-status"></div>
+
+    <div id="meta-preview" class="meta-preview-wrap">
+      <div style="font-size:11px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">Dados encontrados</div>
+      <table class="meta-table">
+        <thead><tr><th>Métrica</th><th>Valor</th></tr></thead>
+        <tbody id="meta-table-body"></tbody>
+      </table>
+      <div style="font-size:11px;color:#6E6E73;margin-bottom:14px">Os valores serão preenchidos automaticamente nos campos <b>Resultado</b> da tabela de métricas. Você pode editar depois.</div>
+      <button class="meta-btn-fill" onclick="fillMetaIntoReport()">✓ Preencher relatório</button>
+    </div>
+
+    <div id="meta-ok" class="meta-ok">✓ Métricas importadas com sucesso!</div>
+    <div id="meta-err" class="meta-err"></div>
+  </div>
+</div>
+
 </body>
 </html>
