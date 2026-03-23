@@ -1296,8 +1296,12 @@ function handleImg(type,idx){
 }
 
 (async()=>{
-  const id=new URLSearchParams(window.location.search).get('id');
-  if(id){await loadFromCloud(id);}else{loadData();}
+  const params=new URLSearchParams(window.location.search);
+  const id=params.get('id');
+  const isNovo=params.get('novo')==='1';
+  if(id){await loadFromCloud(id);}
+  else if(!isNovo){loadData();}
+  else{localStorage.removeItem(SK);}
   render();
   if(cloudId)showCloudLink();
 })();
