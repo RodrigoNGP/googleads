@@ -897,7 +897,7 @@ async function loadData() {
       }));
     }
 
-    renderKPIs(); renderTable(); renderCharts();
+    renderKPIs(); filterTable(); renderCharts();
   } catch(e) {
     document.getElementById('table-body').innerHTML=
       '<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--red);">'+esc(e.message)+'</td></tr>';
