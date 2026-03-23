@@ -663,6 +663,7 @@ function selectAccount(username, nome, accountId) {
   console.log('[selectAccount] Setting account:', accountId, 'for:', nome);
   sessionStorage.setItem('ngp_viewing_account', accountId);
   sessionStorage.setItem('ngp_viewing_name', nome);
+  sessionStorage.setItem('ngp_viewing_username', username);
 
   // Viewing bar
   const initials = nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
@@ -721,6 +722,7 @@ function selectAccount(username, nome, accountId) {
 function backToAccounts() {
   sessionStorage.removeItem('ngp_viewing_account');
   sessionStorage.removeItem('ngp_viewing_name');
+  sessionStorage.removeItem('ngp_viewing_username');
   document.getElementById('screen-select').style.display    = 'block';
   document.getElementById('screen-dashboard').style.display = 'none';
   document.getElementById('header-filters').style.display   = 'none';
