@@ -38,8 +38,10 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 .logo span{color:var(--accent);}
 .client-badge{background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;}
 .header-right{display:flex;align-items:center;gap:12px;}
-.user-pill{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg);border-radius:20px;border:1px solid var(--border);}
-.user-dot{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
+.user-pill{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg);border-radius:20px;border:1px solid var(--border);cursor:pointer;transition:border-color .15s;}
+.user-pill:hover{border-color:var(--accent);}
+.user-dot{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0;}
+.user-dot img{width:100%;height:100%;object-fit:cover;}
 .user-name{font-size:13px;font-weight:500;}
 .period-badge{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:6px;}
 .btn-logout{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--text3);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.15s;}
@@ -153,7 +155,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
   </div>
   <div class="header-right">
     <div class="period-badge">📅 <span id="period-label">Últimos 30 dias</span></div>
-    <div class="user-pill">
+    <div class="user-pill" onclick="window.location.href='perfil.html'" title="Meu perfil">
       <div class="user-dot" id="user-dot">?</div>
       <span class="user-name" id="user-name">Carregando...</span>
     </div>
@@ -223,8 +225,16 @@ if(auth !== '1' || !session) { window.location.href = 'login.html'; }
 if(role === 'ngp') { window.location.href = 'adsboard-dashboard.html'; }
 
 // UI
-document.getElementById('user-dot').textContent  = nome.slice(0,2).toUpperCase();
-document.getElementById('user-name').textContent  = nome;
+const fotoUrl = sessionStorage.getItem('adsboard_foto') || '';
+const dotEl   = document.getElementById('user-dot');
+if (fotoUrl) {
+  const img = document.createElement('img');
+  img.src = fotoUrl; img.onerror = () => { img.remove(); dotEl.textContent = nome.slice(0,2).toUpperCase(); };
+  dotEl.textContent = ''; dotEl.appendChild(img);
+} else {
+  dotEl.textContent = nome.slice(0,2).toUpperCase();
+}
+document.getElementById('user-name').textContent     = nome;
 document.getElementById('welcome-title').textContent = 'Olá, ' + nome + '! 👋';
 
 function logout() {
