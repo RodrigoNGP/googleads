@@ -425,6 +425,17 @@ let view='form',savedTimer=null;
 const SK='ngp_rel_v4';
 const SURL='https://uqukfjtwsuffeunikiwz.supabase.co';
 const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
+
+// ── AUTH GUARD ────────────────────────────────────────────────────────────────
+(function(){
+  var a = sessionStorage.getItem('adsboard_auth');
+  var s = sessionStorage.getItem('adsboard_session');
+  if(a !== '1' || !s){
+    var returnUrl = encodeURIComponent('relatorio.html' + window.location.search);
+    window.location.replace('login.html?returnUrl=' + returnUrl);
+  }
+})();
+
 const _sess        = sessionStorage.getItem('adsboard_session') || null;
 const _clienteUser = sessionStorage.getItem('ngp_viewing_username') || null;
 let cloudId=null;
