@@ -135,6 +135,16 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 .empty{text-align:center;padding:48px;color:var(--text3);}
 .empty-icon{font-size:36px;margin-bottom:12px;}
 
+/* RELATÓRIOS */
+.rel-list{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.rel-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s;text-decoration:none;color:inherit;}
+.rel-card:hover{border-color:var(--accent);box-shadow:var(--shadow-md);}
+.rel-icon{width:40px;height:40px;border-radius:10px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.rel-info{flex:1;min-width:0;}
+.rel-titulo{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rel-periodo{font-size:12px;color:var(--text2);margin-top:2px;}
+.rel-data{font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0;}
+
 /* CHART */
 .chart-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:28px;}
 .chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
@@ -200,6 +210,18 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
     <div class="loading-state">
       <div class="spinner"></div>
       <div class="loading-text-sm">Carregando suas campanhas...</div>
+    </div>
+  </div>
+
+  <!-- RELATÓRIOS -->
+  <div class="section-title">
+    📄 Meus Relatórios
+    <span class="count" id="rel-count">—</span>
+  </div>
+  <div id="rel-list" class="rel-list">
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-text-sm">Carregando relatórios...</div>
     </div>
   </div>
 
@@ -467,6 +489,44 @@ async function toggleAdset(asId, campId) {
 }
 
 loadAll();
+
+// ── RELATÓRIOS DO CLIENTE ────────────────────────────────────────────────────
+async function loadRelatorios() {
+  const relList = document.getElementById('rel-list');
+  const relCount = document.getElementById('rel-count');
+  try {
+    const res = await fetch(
+      SURL + '/rest/v1/relatorios?cliente_username=eq.' + encodeURIComponent(username) +
+      '&select=id,titulo,periodo,created_at&order=created_at.desc&limit=20',
+      { headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON } }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error('Erro ao buscar relatórios');
+
+    if (!data.length) {
+      relCount.textContent = '0 relatórios';
+      relList.innerHTML = '<div class="empty"><div class="empty-icon">📭</div>Nenhum relatório disponível ainda.</div>';
+      return;
+    }
+
+    relCount.textContent = data.length + (data.length === 1 ? ' relatório' : ' relatórios');
+    relList.innerHTML = data.map(r => {
+      const dataFmt = new Date(r.created_at).toLocaleDateString('pt-BR', { day:'2-digit', month:'short', year:'numeric' });
+      return `<a class="rel-card" href="relatorio.html?id=${esc(r.id)}" target="_blank">
+        <div class="rel-icon">📄</div>
+        <div class="rel-info">
+          <div class="rel-titulo">${esc(r.titulo || 'Relatório sem título')}</div>
+          <div class="rel-periodo">${esc(r.periodo || '—')}</div>
+        </div>
+        <div class="rel-data">${dataFmt}</div>
+      </a>`;
+    }).join('');
+  } catch {
+    relList.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>Não foi possível carregar os relatórios.</div>';
+  }
+}
+
+loadRelatorios();
 </script>
 </body>
 </html>

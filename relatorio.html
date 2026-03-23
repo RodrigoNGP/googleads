@@ -425,6 +425,8 @@ let view='form',savedTimer=null;
 const SK='ngp_rel_v4';
 const SURL='https://uqukfjtwsuffeunikiwz.supabase.co';
 const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
+const _sess        = sessionStorage.getItem('adsboard_session') || null;
+const _clienteUser = sessionStorage.getItem('ngp_viewing_username') || null;
 let cloudId=null;
 
 function loadData(){
@@ -454,10 +456,13 @@ async function saveToCloud(){
   const btn=document.getElementById('btn-cloud');
   if(btn){btn.textContent='Salvando...';btn.disabled=true;}
   try{
+    const authHeader = _sess ? 'Bearer '+_sess : 'Bearer '+ANON;
+    const payload = {cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
+    if(_clienteUser) payload.cliente_username = _clienteUser;
     const res=await fetch(SURL+'/functions/v1/save-relatorio',{
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
-      body:JSON.stringify({cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''})
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':authHeader},
+      body:JSON.stringify(payload)
     });
     const data=await res.json();
     if(!res.ok)throw new Error(data.error||'Erro ao salvar.');
