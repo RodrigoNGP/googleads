@@ -903,7 +903,7 @@ async function loadData() {
       }));
     }
 
-    renderKPIs(); filterTable(); renderCharts();
+    renderKPIs(); filterTable(); renderCharts(); saveMetricsForIA();
   } catch(e) {
     document.getElementById('table-body').innerHTML=
       '<tr><td colspan="12" style="text-align:center;padding:32px;color:var(--red);">'+esc(e.message)+'</td></tr>';
@@ -912,6 +912,29 @@ async function loadData() {
 }
 
 function onPeriodChange() { currentPeriod=document.getElementById('period-filter').value; loadData(); }
+
+function saveMetricsForIA() {
+  const tSpend  = allCampaigns.reduce((s,c)=>s+c.spend,0);
+  const tImp    = allCampaigns.reduce((s,c)=>s+c.impressions,0);
+  const tClk    = allCampaigns.reduce((s,c)=>s+c.clicks,0);
+  const tLeads  = allCampaigns.reduce((s,c)=>s+c.leads,0);
+  const tPur    = allCampaigns.reduce((s,c)=>s+c.purchases,0);
+  const tRev    = allCampaigns.reduce((s,c)=>s+c.purchaseValue,0);
+  const avgCtr  = tImp>0 ? (tClk/tImp*100).toFixed(2) : 0;
+  const avgRoas = tSpend>0 ? (tRev/tSpend).toFixed(2) : 0;
+  const avgCpc  = tClk>0  ? (tSpend/tClk).toFixed(2)  : 0;
+  const avgCpl  = tLeads>0? (tSpend/tLeads).toFixed(2) : 0;
+  const active  = allCampaigns.filter(c=>c.status==='ACTIVE').length;
+  const periodLabel = document.getElementById('period-filter')?.selectedOptions[0]?.text || currentPeriod;
+  sessionStorage.setItem('ngp_ia_metrics', JSON.stringify({
+    spend: tSpend.toFixed(2), impressions: Math.round(tImp),
+    clicks: Math.round(tClk), leads: tLeads, purchases: tPur,
+    revenue: tRev.toFixed(2), ctr: avgCtr, roas: avgRoas,
+    cpc: avgCpc, cpl: avgCpl, active_campaigns: active,
+    total_campaigns: allCampaigns.length
+  }));
+  sessionStorage.setItem('ngp_ia_period', periodLabel);
+}
 
 function kpiCard(label, value, sub='', cls='') {
   return `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value ${cls}">${value}</div><div class="kpi-sub">${sub}</div></div>`;

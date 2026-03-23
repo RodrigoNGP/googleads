@@ -201,6 +201,7 @@ textarea{resize:vertical;font-family:'JetBrains Mono',monospace;font-size:12px;l
 <div class="main">
   <div class="header">
     <span class="header-title">🤖 Análise de IA</span>
+    <span id="client-badge" style="margin-left:10px;background:var(--accent-dim);color:var(--accent);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;"></span>
   </div>
 
   <div class="page">
@@ -334,9 +335,15 @@ const sess = sessionStorage.getItem('adsboard_session');
 const auth = sessionStorage.getItem('adsboard_auth');
 const role = sessionStorage.getItem('adsboard_role');
 
-// Guard
+// Guard — exige login e cliente selecionado
 if (auth !== '1' || !sess) {
   window.location.replace('login.html?returnUrl=' + encodeURIComponent('ia-analise.html'));
+}
+const viewingAccount = sessionStorage.getItem('ngp_viewing_account');
+const viewingName    = sessionStorage.getItem('ngp_viewing_name') || '';
+if (!viewingAccount) {
+  alert('Selecione um cliente no dashboard antes de acessar a Análise de IA.');
+  window.location.replace('adsboard-dashboard.html');
 }
 
 // Sidebar init
@@ -351,6 +358,7 @@ if (uFoto) {
 } else { uAv.textContent = uName.slice(0,2).toUpperCase(); }
 document.getElementById('user-name').textContent   = uName;
 document.getElementById('role-label').textContent  = role === 'ngp' ? '🚀 NGP Admin' : '👤 ' + uName;
+if (viewingName) document.getElementById('client-badge').textContent = '👤 ' + viewingName;
 
 function doLogout() {
   if(!confirm('Deseja sair?')) return;
