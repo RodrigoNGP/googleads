@@ -468,8 +468,10 @@ const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
 
 const _sess        = sessionStorage.getItem('adsboard_session')    || null;
 const _clienteUser = sessionStorage.getItem('ngp_viewing_username') || null;
-const _metaToken   = sessionStorage.getItem('adsboard_meta_token')  || null;
-const _metaAccount = sessionStorage.getItem('adsboard_meta_account')|| null;
+const _metaToken   = sessionStorage.getItem('adsboard_meta_token')    || null;
+// Prioriza a conta do cliente visualizado (NGP), senão usa a própria conta
+const _metaAccount = sessionStorage.getItem('ngp_viewing_account')   ||
+                     sessionStorage.getItem('adsboard_meta_account')  || null;
 let cloudId=null;
 
 function loadData(){
