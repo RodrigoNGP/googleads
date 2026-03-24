@@ -903,7 +903,7 @@ async function init() {
     // 1. Try edge function get-ngp-data
     const r = await fetch(SURL+'/functions/v1/get-ngp-data', {
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},
       body: JSON.stringify({session_token: sess})
     });
     const d = await r.json();
@@ -1064,7 +1064,7 @@ async function metaCall(endpoint, params={}) {
   if(sess) {
     const res = await fetch(SURL+'/functions/v1/meta-proxy', {
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},
       body: JSON.stringify({
         session_token: sess,
         endpoint,
