@@ -345,10 +345,10 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Relatório ↗
     </button>
     <span class="nav-label" style="margin-top:6px;">Plataformas</span>
-    <button class="nav-item active-platform">
+    <button class="nav-item active-platform" id="nav-meta" onclick="openPlatform('meta')">
       <svg viewBox="0 0 24 24" fill="currentColor" style="color:#1877f2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-2a2 2 0 00-2 2v2h4l-.5 4H12v8h-4v-8H6v-4h2v-2a6 6 0 016-6h2v4z" fill="#fff"/></svg>Meta Ads
     </button>
-    <button class="nav-item" onclick="alert('Em breve!')">
+    <button class="nav-item" id="nav-google" onclick="openPlatform('google')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Google Ads<span class="nav-badge">breve</span>
     </button>
     <span class="nav-label" style="margin-top:6px;">Sistema</span>
@@ -1494,6 +1494,20 @@ function renderKPIs() {
 // ── PLATAFORMAS ──
 let allCampaignsGoogle = [];
 let currentPlatform = 'meta';
+
+function openPlatform(plat) {
+  // Se não tem conta selecionada, ignora
+  if(!sessionStorage.getItem('ngp_viewing_account')) return;
+  // Ativa aba Plataformas no nav
+  const platTab = [...document.querySelectorAll('#screen-dashboard .bd-tab')].find(b=>b.textContent.includes('Plataformas'));
+  if(platTab) { switchSubPage('plataformas', platTab); }
+  // Ativa a plataforma correta
+  const platBtn = document.querySelector(`[onclick="switchPlatform('${plat}',this)"]`);
+  if(platBtn) switchPlatform(plat, platBtn);
+  // Atualiza destaque no sidebar
+  document.getElementById('nav-meta')?.classList.toggle('active-platform', plat==='meta');
+  document.getElementById('nav-google')?.classList.toggle('active-platform', plat==='google');
+}
 
 function switchPlatform(plat, btn) {
   currentPlatform = plat;
