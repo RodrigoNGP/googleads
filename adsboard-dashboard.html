@@ -233,6 +233,32 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
 .chart-widget-title{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;}
 .chart-widget-body{padding:12px;}
 
+/* PLATAFORMAS */
+.plat-tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:0;}
+.plat-tab{display:flex;align-items:center;gap:8px;padding:10px 18px;border:none;background:transparent;color:var(--text3);font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;}
+.plat-tab:hover{color:var(--text);}
+.plat-tab.active{color:var(--text);border-bottom-color:var(--accent);}
+.plat-tab .plat-icon{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}
+.plat-icon-meta{background:#1877f2;color:#fff;}
+.plat-icon-google{background:linear-gradient(135deg,#4285F4,#EA4335,#FBBC05,#34A853);color:#fff;}
+.plat-section{display:none;}
+.plat-section.active{display:block;}
+.plat-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.plat-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.plat-badge-meta{background:rgba(24,119,242,0.12);color:#1877f2;}
+.plat-badge-google{background:rgba(66,133,244,0.12);color:#4285F4;}
+.plat-kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:20px;}
+.plat-connect{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;background:var(--bg2);border:1.5px dashed var(--border);border-radius:var(--radius);gap:12px;}
+.plat-connect-icon{font-size:40px;}
+.plat-connect-title{font-size:15px;font-weight:700;color:var(--text);}
+.plat-connect-sub{font-size:12px;color:var(--text3);max-width:280px;line-height:1.6;}
+.plat-connect-btn{padding:10px 24px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
+.plat-camp-table{width:100%;border-collapse:collapse;font-size:12px;}
+.plat-camp-table th{text-align:left;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--border);}
+.plat-camp-table td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text2);}
+.plat-camp-table tr:hover td{background:var(--bg2);}
+.plat-camp-table td:first-child{color:var(--text);font-weight:500;}
+
 /* FILTER BAR */
 .filter-bar{background:#fff;border-bottom:1px solid var(--border);padding:8px 24px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
 .filter-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
@@ -486,6 +512,7 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
       <!-- NAV TABS -->
       <div class="breakdown-tabs" style="margin-bottom:20px;">
         <button class="bd-tab active" onclick="switchSubPage('resumo',this)">Resumo</button>
+        <button class="bd-tab" onclick="switchSubPage('plataformas',this)">Plataformas</button>
         <button class="bd-tab" onclick="switchSubPage('campanhas',this)">Campanhas</button>
         <button class="bd-tab" onclick="switchSubPage('graficos',this)">Gráficos</button>
         <button class="bd-tab" onclick="switchSubPage('relatorios',this)">Relatórios</button>
@@ -634,6 +661,62 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
             <div style="font-size:32px;margin-bottom:10px;"></div>
             <div style="font-weight:600;color:var(--text2);font-size:14px;">Nenhum relatório ainda</div>
             <div style="color:var(--text3);font-size:12px;margin-top:4px;">Crie o primeiro relatório para este cliente</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLATAFORMAS -->
+      <div id="sub-plataformas" style="display:none;">
+        <div class="plat-tabs">
+          <button class="plat-tab active" onclick="switchPlatform('meta',this)">
+            <span class="plat-icon plat-icon-meta">f</span>Meta Ads
+          </button>
+          <button class="plat-tab" onclick="switchPlatform('google',this)">
+            <span class="plat-icon plat-icon-google">G</span>Google Ads
+          </button>
+        </div>
+
+        <!-- META ADS -->
+        <div class="plat-section active" id="plat-meta">
+          <div class="plat-header">
+            <span class="plat-badge plat-badge-meta">Meta Ads</span>
+            <span style="font-size:12px;color:var(--text3);" id="plat-meta-count"></span>
+          </div>
+          <div class="plat-kpi-grid" id="plat-meta-kpis"></div>
+          <div class="table-card">
+            <div class="table-header"><span class="chart-title">Campanhas Meta Ads</span></div>
+            <div style="overflow-x:auto;">
+              <table class="plat-camp-table">
+                <thead><tr><th>Campanha</th><th>Status</th><th>Investido</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>Resultado</th><th>ROAS</th></tr></thead>
+                <tbody id="plat-meta-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- GOOGLE ADS -->
+        <div class="plat-section" id="plat-google">
+          <div id="plat-google-connected" style="display:none;">
+            <div class="plat-header">
+              <span class="plat-badge plat-badge-google">Google Ads</span>
+              <span style="font-size:12px;color:var(--text3);" id="plat-google-count"></span>
+            </div>
+            <div class="plat-kpi-grid" id="plat-google-kpis"></div>
+            <div class="table-card">
+              <div class="table-header"><span class="chart-title">Campanhas Google Ads</span></div>
+              <div style="overflow-x:auto;">
+                <table class="plat-camp-table">
+                  <thead><tr><th>Campanha</th><th>Status</th><th>Investido</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>Conversões</th><th>ROAS</th></tr></thead>
+                  <tbody id="plat-google-table"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="plat-google-empty" class="plat-connect">
+            <div class="plat-connect-icon">G</div>
+            <div class="plat-connect-title">Google Ads não conectado</div>
+            <div class="plat-connect-sub">Configure as credenciais do Google Ads para visualizar as métricas desta plataforma integradas ao painel.</div>
+            <button class="plat-connect-btn" onclick="alert('Em breve: configuração do Google Ads')">Configurar Google Ads</button>
           </div>
         </div>
       </div>
@@ -837,7 +920,7 @@ function navTo(page, title, el) {
 function switchSubPage(page, btn) {
   document.querySelectorAll('#screen-dashboard .bd-tab').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  ['resumo','campanhas','graficos','relatorios'].forEach(function(p){
+  ['resumo','campanhas','graficos','relatorios','plataformas'].forEach(function(p){
     var el=document.getElementById('sub-'+p); if(el) el.style.display='none';
   });
   var sub = document.getElementById('sub-'+page);
@@ -845,6 +928,7 @@ function switchSubPage(page, btn) {
   if(page==='campanhas' && allCampaigns.length && !document.getElementById('acc-list').innerHTML.trim()) loadCampaignAccordion();
   if(page==='graficos' && allCampaigns.length && !chartsLoaded) loadCharts();
   if(page==='relatorios') loadRelatorios();
+  if(page==='plataformas') renderPlataformas();
 }
 
 // ── RELATÓRIOS DO CLIENTE ─────────────────────────────────────────────────────
@@ -1405,6 +1489,106 @@ function renderKPIs() {
 
   const el = document.getElementById('kpi-all');
   if(el) el.innerHTML = selectedMetrics.map(id => M[id] ? M[id]() : '').join('');
+}
+
+// ── PLATAFORMAS ──
+let allCampaignsGoogle = [];
+let currentPlatform = 'meta';
+
+function switchPlatform(plat, btn) {
+  currentPlatform = plat;
+  document.querySelectorAll('.plat-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.plat-section').forEach(s=>s.classList.remove('active'));
+  const sec = document.getElementById('plat-'+plat);
+  if(sec) sec.classList.add('active');
+}
+
+function renderPlataformas() {
+  renderMetaPlatform();
+  renderGooglePlatform();
+}
+
+function renderMetaPlatform() {
+  const camps = allCampaigns;
+  const act = camps.filter(c=>c.status==='ACTIVE').length;
+  const tSpend = camps.reduce((s,c)=>s+c.spend,0);
+  const tImp   = camps.reduce((s,c)=>s+c.impressions,0);
+  const tClk   = camps.reduce((s,c)=>s+c.clicks,0);
+  const tConv  = camps.reduce((s,c)=>s+c.conversations+c.leads+c.purchases,0);
+  const tRev   = camps.reduce((s,c)=>s+c.purchaseValue,0);
+  const avgCtr = tImp>0?(tClk/tImp*100):0;
+  const avgRoas= tSpend>0?tRev/tSpend:0;
+  const avgCpc = tClk>0?tSpend/tClk:0;
+
+  const countEl = document.getElementById('plat-meta-count');
+  if(countEl) countEl.textContent = camps.length+' campanhas · '+act+' ativas';
+
+  const kpiEl = document.getElementById('plat-meta-kpis');
+  if(kpiEl) kpiEl.innerHTML = [
+    kpiCard('Investido','R$ '+fmt(tSpend),act+' campanhas ativas'),
+    kpiCard('Impressões',fmtI(tImp),'alcance total'),
+    kpiCard('Cliques',fmtN(tClk),'no link'),
+    kpiCard('CTR médio',avgCtr.toFixed(2)+'%','taxa de cliques',avgCtr>=2?'good':avgCtr>=1?'warn':''),
+    kpiCard('CPC médio',tClk>0?'R$ '+fmt(avgCpc):'N/A',fmtN(tClk)+' cliques'),
+    kpiCard('Resultado',fmtN(tConv),'conversas · leads · compras'),
+    kpiCard('Receita',tRev>0?'R$ '+fmt(tRev):'N/A','valor convertido'),
+    kpiCard('ROAS',avgRoas>0?avgRoas.toFixed(2)+'x':'N/A','retorno por R$ 1',avgRoas>=3?'good':avgRoas>=1.5?'warn':''),
+  ].join('');
+
+  const tbody = document.getElementById('plat-meta-table');
+  if(tbody) {
+    const sorted = [...camps].sort((a,b)=>b.spend-a.spend);
+    tbody.innerHTML = sorted.map(c => {
+      const res = c.conversations+c.leads+c.purchases;
+      const ctr = c.impressions>0?(c.clicks/c.impressions*100):0;
+      const cpc = c.clicks>0?c.spend/c.clicks:0;
+      const statusCls = c.status==='ACTIVE'?'color:#22c55e':'color:#6b7280';
+      return `<tr>
+        <td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(c.name)}">${esc(c.name)}</td>
+        <td><span style="${statusCls};font-size:11px;font-weight:600;">${c.status==='ACTIVE'?'Ativa':'Pausada'}</span></td>
+        <td>R$ ${fmt(c.spend)}</td>
+        <td>${fmtI(c.impressions)}</td>
+        <td>${fmtN(c.clicks)}</td>
+        <td>${ctr.toFixed(2)}%</td>
+        <td>${c.clicks>0?'R$ '+fmt(cpc):'—'}</td>
+        <td>${fmtN(res)}</td>
+        <td>${c.purchaseValue>0&&c.spend>0?(c.purchaseValue/c.spend).toFixed(2)+'x':'—'}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:24px;">Nenhuma campanha</td></tr>';
+  }
+}
+
+function renderGooglePlatform() {
+  const hasGoogle = allCampaignsGoogle.length > 0;
+  const emptyEl = document.getElementById('plat-google-empty');
+  const connEl  = document.getElementById('plat-google-connected');
+  if(emptyEl) emptyEl.style.display = hasGoogle ? 'none' : 'flex';
+  if(connEl)  connEl.style.display  = hasGoogle ? 'block' : 'none';
+
+  if(!hasGoogle) return;
+
+  const camps = allCampaignsGoogle;
+  const act = camps.filter(c=>c.status==='ENABLED').length;
+  const tSpend = camps.reduce((s,c)=>s+c.spend,0);
+  const tImp   = camps.reduce((s,c)=>s+c.impressions,0);
+  const tClk   = camps.reduce((s,c)=>s+c.clicks,0);
+  const tConv  = camps.reduce((s,c)=>s+(c.conversions||0),0);
+  const avgCtr = tImp>0?(tClk/tImp*100):0;
+  const avgCpc = tClk>0?tSpend/tClk:0;
+
+  const countEl = document.getElementById('plat-google-count');
+  if(countEl) countEl.textContent = camps.length+' campanhas · '+act+' ativas';
+
+  const kpiEl = document.getElementById('plat-google-kpis');
+  if(kpiEl) kpiEl.innerHTML = [
+    kpiCard('Investido','R$ '+fmt(tSpend),act+' campanhas ativas'),
+    kpiCard('Impressões',fmtI(tImp),'alcance total'),
+    kpiCard('Cliques',fmtN(tClk),'no link'),
+    kpiCard('CTR médio',avgCtr.toFixed(2)+'%','taxa de cliques',avgCtr>=2?'good':avgCtr>=1?'warn':''),
+    kpiCard('CPC médio',tClk>0?'R$ '+fmt(avgCpc):'N/A',fmtN(tClk)+' cliques'),
+    kpiCard('Conversões',fmtN(tConv),'total de conversões'),
+  ].join('');
 }
 
 // ── METRIC BUILDER MODAL ──
