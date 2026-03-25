@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { getSession, clearSession } from '@/lib/auth'
+import { getSession } from '@/lib/auth'
 import { metaCall } from '@/lib/meta'
 import { parseIns, fmt, fmtN, fmtI } from '@/lib/utils'
 import { SURL, ANON, BG_COLORS } from '@/lib/constants'
@@ -10,18 +10,22 @@ import Sidebar from '@/components/Sidebar'
 import PeriodFilter from '@/components/PeriodFilter'
 import styles from './dashboard.module.css'
 
+type RawCamp = { id: string; name: string; status: string; objective: string }
+
 export default function DashboardPage() {
   const router = useRouter()
   const sess = getSession()
   const [allClients, setAllClients] = useState<Cliente[]>([])
   const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null)
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
+  const [campsCmp, setCampsCmp] = useState<Campaign[]>([])
   const [activeTab, setActiveTab] = useState<'resumo' | 'campanhas' | 'graficos'>('resumo')
   const [loading, setLoading] = useState(false)
   const [loadingMsg, setLoadingMsg] = useState('')
   const [search, setSearch] = useState('')
   const [dateParam, setDateParam] = useState<DateParam>({ date_preset: 'last_30d' })
   const [periodLabel, setPeriodLabel] = useState('Últimos 30 dias')
+  const [cmpLabel, setCmpLabel] = useState('')
 
   useEffect(() => {
     if (!sess || sess.auth !== '1') { router.replace('/login'); return }
@@ -44,29 +48,44 @@ export default function DashboardPage() {
     }
   }
 
-  const loadData = useCallback(async (accountId: string, dp: DateParam) => {
+  async function fetchMetrics(rawCamps: RawCamp[], accountId: string, dp: DateParam): Promise<Campaign[]> {
+    const results: Campaign[] = []
+    for (let i = 0; i < rawCamps.length; i += 10) {
+      const batch = rawCamps.slice(i, i + 10)
+      await Promise.all(batch.map(async (c) => {
+        try {
+          const ir = await metaCall(c.id + '/insights', { fields: 'impressions,clicks,spend,ctr,cpc,actions,action_values,purchase_roas', ...dp }, accountId)
+          const ins = parseIns(ir.data?.[0] || {})
+          results.push({ id: c.id, name: c.name, status: c.status, objective: (c.objective || '').replace(/_/g, ' ').toLowerCase(), ...ins! })
+        } catch {
+          results.push({ id: c.id, name: c.name, status: c.status, objective: '', spend: 0, impressions: 0, clicks: 0, ctr: 0, cpc: 0, conversations: 0, leads: 0, purchases: 0, purchaseValue: 0, roas: 0, reach: 0 })
+        }
+      }))
+    }
+    return results
+  }
+
+  const doLoad = useCallback(async (accountId: string, dp: DateParam, cmpDp?: DateParam, cmpLbl?: string) => {
     setLoading(true); setLoadingMsg('Buscando campanhas...')
+    setCampsCmp([])
     try {
       const cr = await metaCall('{account_id}/campaigns', { fields: 'id,name,status,objective,daily_budget,lifetime_budget', limit: '100' }, accountId)
       if (cr.error) throw new Error(cr.error.message)
-      const rawCamps = cr.data || []
+      const rawCamps: RawCamp[] = cr.data || []
       if (!rawCamps.length) throw new Error('Nenhuma campanha encontrada.')
 
       setLoadingMsg(`Buscando métricas (${rawCamps.length} campanhas)...`)
-      const results: Campaign[] = []
-      for (let i = 0; i < rawCamps.length; i += 10) {
-        const batch = rawCamps.slice(i, i + 10)
-        await Promise.all(batch.map(async (c: { id: string; name: string; status: string; objective: string }) => {
-          try {
-            const ir = await metaCall(c.id + '/insights', { fields: 'impressions,clicks,spend,ctr,cpc,actions,action_values,purchase_roas', ...dp }, accountId)
-            const ins = parseIns(ir.data?.[0] || {})
-            results.push({ id: c.id, name: c.name, status: c.status, objective: (c.objective || '').replace(/_/g, ' ').toLowerCase(), ...ins! })
-          } catch {
-            results.push({ id: c.id, name: c.name, status: c.status, objective: '', spend: 0, impressions: 0, clicks: 0, ctr: 0, cpc: 0, conversations: 0, leads: 0, purchases: 0, purchaseValue: 0, roas: 0, reach: 0 })
-          }
-        }))
+      const main = await fetchMetrics(rawCamps, accountId, dp)
+      setCampaigns(main)
+
+      if (cmpDp) {
+        setLoadingMsg('Buscando métricas de comparação...')
+        const cmp = await fetchMetrics(rawCamps, accountId, cmpDp)
+        setCampsCmp(cmp)
+        setCmpLabel(cmpLbl || '')
+      } else {
+        setCmpLabel('')
       }
-      setCampaigns(results)
     } catch (e: unknown) {
       console.error(e)
     }
@@ -79,12 +98,12 @@ export default function DashboardPage() {
     setViewing({ id: accountId, name: client.nome })
     setCampaigns([])
     setActiveTab('resumo')
-    loadData(accountId, dateParam)
+    doLoad(accountId, dateParam)
   }
 
-  function onPeriodApply(dp: DateParam, label: string) {
-    setDateParam(dp); setPeriodLabel(label)
-    if (viewing) loadData(viewing.id, dp)
+  function onPeriodApply(main: DateParam, mainLbl: string, cmpDp?: DateParam, cmpLbl?: string) {
+    setDateParam(main); setPeriodLabel(mainLbl)
+    if (viewing) doLoad(viewing.id, main, cmpDp, cmpLbl)
   }
 
   const filtered = allClients.filter(c =>
@@ -92,6 +111,7 @@ export default function DashboardPage() {
     (c.meta_account_id || '').includes(search)
   )
 
+  // Main totals
   const totSpend = campaigns.reduce((s, c) => s + c.spend, 0)
   const totImp = campaigns.reduce((s, c) => s + c.impressions, 0)
   const totClk = campaigns.reduce((s, c) => s + c.clicks, 0)
@@ -101,6 +121,22 @@ export default function DashboardPage() {
   const avgCtr = totImp > 0 ? (totClk / totImp * 100) : 0
   const results = totConv || totLeads || totPur
   const resultsLabel = totConv ? 'conv' : totLeads ? 'leads' : 'compras'
+
+  // Comparison totals
+  const hasCmp = campsCmp.length > 0
+  const cmpSpend = campsCmp.reduce((s, c) => s + c.spend, 0)
+  const cmpImp = campsCmp.reduce((s, c) => s + c.impressions, 0)
+  const cmpClk = campsCmp.reduce((s, c) => s + c.clicks, 0)
+  const cmpConv = campsCmp.reduce((s, c) => s + c.conversations, 0)
+  const cmpLeads = campsCmp.reduce((s, c) => s + c.leads, 0)
+  const cmpPur = campsCmp.reduce((s, c) => s + c.purchases, 0)
+  const cmpResults = cmpConv || cmpLeads || cmpPur
+  const cmpAvgCtr = cmpImp > 0 ? (cmpClk / cmpImp * 100) : 0
+
+  function delta(cur: number, prev: number) {
+    if (!prev) return undefined
+    return ((cur - prev) / prev) * 100
+  }
 
   if (!sess) return null
 
@@ -118,7 +154,7 @@ export default function DashboardPage() {
                   <div className={styles.viewingName}>{viewing.name}</div>
                   <div className={styles.viewingId}>Conta: {viewing.id}</div>
                 </div>
-                <button className={styles.backBtn} onClick={() => { setViewing(null); setCampaigns([]) }}>← Trocar conta</button>
+                <button className={styles.backBtn} onClick={() => { setViewing(null); setCampaigns([]); setCampsCmp([]) }}>← Trocar conta</button>
               </div>
             ) : 'Selecionar conta'}
           </div>
@@ -165,6 +201,15 @@ export default function DashboardPage() {
           ) : (
             /* DASHBOARD */
             <div>
+              {hasCmp && (
+                <div className={styles.cmpBanner}>
+                  <span className={styles.cmpBannerLabel}>Comparando:</span>
+                  <span className={styles.cmpBannerPeriod}>{periodLabel}</span>
+                  <span className={styles.cmpBannerVs}>vs.</span>
+                  <span className={styles.cmpBannerPeriod}>{cmpLabel}</span>
+                </div>
+              )}
+
               {/* TABS */}
               <div className={styles.tabs}>
                 {(['resumo', 'campanhas', 'graficos'] as const).map(t => (
@@ -178,12 +223,37 @@ export default function DashboardPage() {
               {activeTab === 'resumo' && (
                 <div>
                   <div className={styles.kpiGrid}>
-                    <KPICard label="Investido" value={`R$ ${fmt(totSpend)}`} sub="Total gasto em anúncios" />
-                    <KPICard label="Resultados" value={`${fmtN(results)} ${resultsLabel}`} sub="Conversas, leads ou compras" />
-                    <KPICard label="Impressões" value={fmtI(totImp)} sub="Vezes exibido" />
-                    <KPICard label="CTR Médio" value={`${avgCtr.toFixed(2)}%`} sub="% cliques por impressão" />
-                    <KPICard label="Cliques" value={fmtN(totClk)} sub="Total de cliques" />
-                    <KPICard label="CPC Médio" value={`R$ ${fmt(totClk > 0 ? totSpend / totClk : 0)}`} sub="Custo por clique" />
+                    <KPICard
+                      label="Investido" value={`R$ ${fmt(totSpend)}`} sub="Total gasto em anúncios"
+                      cmpValue={hasCmp ? `R$ ${fmt(cmpSpend)}` : undefined}
+                      delta={hasCmp ? delta(totSpend, cmpSpend) : undefined}
+                    />
+                    <KPICard
+                      label="Resultados" value={`${fmtN(results)} ${resultsLabel}`} sub="Conversas, leads ou compras"
+                      cmpValue={hasCmp ? fmtN(cmpResults) : undefined}
+                      delta={hasCmp ? delta(results, cmpResults) : undefined}
+                    />
+                    <KPICard
+                      label="Impressões" value={fmtI(totImp)} sub="Vezes exibido"
+                      cmpValue={hasCmp ? fmtI(cmpImp) : undefined}
+                      delta={hasCmp ? delta(totImp, cmpImp) : undefined}
+                    />
+                    <KPICard
+                      label="CTR Médio" value={`${avgCtr.toFixed(2)}%`} sub="% cliques por impressão"
+                      cmpValue={hasCmp ? `${cmpAvgCtr.toFixed(2)}%` : undefined}
+                      delta={hasCmp ? delta(avgCtr, cmpAvgCtr) : undefined}
+                    />
+                    <KPICard
+                      label="Cliques" value={fmtN(totClk)} sub="Total de cliques"
+                      cmpValue={hasCmp ? fmtN(cmpClk) : undefined}
+                      delta={hasCmp ? delta(totClk, cmpClk) : undefined}
+                    />
+                    <KPICard
+                      label="CPC Médio" value={`R$ ${fmt(totClk > 0 ? totSpend / totClk : 0)}`} sub="Custo por clique"
+                      cmpValue={hasCmp ? `R$ ${fmt(cmpClk > 0 ? cmpSpend / cmpClk : 0)}` : undefined}
+                      delta={hasCmp ? delta(totClk > 0 ? totSpend / totClk : 0, cmpClk > 0 ? cmpSpend / cmpClk : 0) : undefined}
+                      invertDelta
+                    />
                   </div>
                 </div>
               )}
@@ -234,18 +304,32 @@ export default function DashboardPage() {
   )
 }
 
-function KPICard({ label, value, sub }: { label: string; value: string; sub: string }) {
+function KPICard({ label, value, sub, cmpValue, delta, invertDelta }: {
+  label: string; value: string; sub: string
+  cmpValue?: string; delta?: number; invertDelta?: boolean
+}) {
+  const isPos = delta !== undefined ? (invertDelta ? delta < 0 : delta > 0) : false
   return (
     <div className={styles.kpiCard}>
       <div className={styles.kpiLabel}>{label}</div>
-      <div className={styles.kpiValue}>{value}</div>
-      <div className={styles.kpiSub}>{sub}</div>
+      <div className={styles.kpiValueRow}>
+        <div className={styles.kpiValue}>{value}</div>
+        {delta !== undefined && (
+          <span className={`${styles.kpiDeltaBadge} ${isPos ? styles.deltaPos : styles.deltaNeg}`}>
+            {delta > 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}%
+          </span>
+        )}
+      </div>
+      {cmpValue !== undefined ? (
+        <div className={styles.kpiCmp}>{cmpValue} no período anterior</div>
+      ) : (
+        <div className={styles.kpiSub}>{sub}</div>
+      )}
     </div>
   )
 }
 
 function ChartCard({ campaigns, metric, label }: { campaigns: Campaign[]; metric: keyof Campaign; label: string }) {
-  // Client-only chart rendering
   if (typeof window === 'undefined') return null
   const top = [...campaigns].sort((a, b) => Number(b[metric]) - Number(a[metric])).slice(0, 8)
   return (

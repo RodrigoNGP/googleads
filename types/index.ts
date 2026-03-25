@@ -30,6 +30,7 @@ export interface Campaign {
   purchases: number
   purchaseValue: number
   roas: number
+  reach: number
 }
 
 export interface Adset {
