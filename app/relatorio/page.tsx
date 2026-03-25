@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { metaCall } from '@/lib/meta'
@@ -40,7 +40,8 @@ const defaultData = (): ReportData => ({
   passos: ['', ''], clienteUsername: '',
 })
 
-export default function RelatorioPage() {
+// ── Componente interno — isolado para uso do useSearchParams ──────────────────
+function RelatorioContent() {
   const router = useRouter()
   const params = useSearchParams()
   const sess = getSession()
@@ -57,7 +58,6 @@ export default function RelatorioPage() {
   const [importing, setImporting] = useState(false)
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isNgp = sess?.role === 'ngp'
-  const isPublic = !!params.get('id')
 
   useEffect(() => {
     const id = params.get('id')
@@ -75,11 +75,12 @@ export default function RelatorioPage() {
   }
 
   async function loadNgpClientes() {
+    if (!sess?.session) return
     try {
       const r = await fetch(`${SURL}/functions/v1/get-ngp-data`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${ANON}` },
-        body: JSON.stringify({ session_token: sess!.session }),
+        headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${sess.session}` },
+        body: JSON.stringify({ session_token: sess.session }),
       })
       const d = await r.json()
       setNgpClientes(d.clientes || [])
@@ -88,8 +89,10 @@ export default function RelatorioPage() {
 
   async function loadFromCloud(id: string) {
     try {
-      const r = await fetch(`${SURL}/rest/v1/relatorios?id=eq.${id}&select=*`, {
-        headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
+      // Usa session token se disponível, senão anon (leitura pública de relatório compartilhado)
+      const authToken = sess?.session || ANON
+      const r = await fetch(`${SURL}/rest/v1/relatorios?id=eq.${encodeURIComponent(id)}&select=id,dados`, {
+        headers: { apikey: ANON, Authorization: `Bearer ${authToken}` },
       })
       const rows = await r.json()
       if (!rows?.[0]) return
@@ -110,26 +113,24 @@ export default function RelatorioPage() {
   }, [])
 
   async function saveToCloud() {
-    const payload = { dados: D, titulo: D.cliente || '', periodo: D.periodo || '' }
+    if (!sess?.session) { alert('Sessão expirada. Faça login novamente.'); return }
     try {
-      let res, rows
-      if (cloudId) {
-        res = await fetch(`${SURL}/rest/v1/relatorios?id=eq.${cloudId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${ANON}`, Prefer: 'return=representation' },
-          body: JSON.stringify({ ...payload, updated_at: new Date().toISOString() }),
-        })
-        rows = await res.json()
-      } else {
-        res = await fetch(`${SURL}/rest/v1/relatorios`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${ANON}`, Prefer: 'return=representation' },
-          body: JSON.stringify(payload),
-        })
-        rows = await res.json()
-        if (rows?.[0]?.id) setCloudId(rows[0].id)
-      }
-      const id = cloudId || rows?.[0]?.id
+      // Sempre usa a Edge Function save-relatorio — nunca REST direto
+      const res = await fetch(`${SURL}/functions/v1/save-relatorio`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${sess.session}` },
+        body: JSON.stringify({
+          session_token:    sess.session,
+          cloudId:          cloudId || undefined,
+          dados:            D,
+          titulo:           D.cliente || '',
+          periodo:          D.periodo || '',
+        }),
+      })
+      const result = await res.json()
+      if (!res.ok || result.error) throw new Error(result.error || 'Erro ao salvar.')
+      if (result.id && !cloudId) setCloudId(result.id)
+      const id = cloudId || result.id
       if (id) {
         const link = `${window.location.origin}/relatorio?id=${id}`
         navigator.clipboard?.writeText(link).catch(() => {})
@@ -409,6 +410,15 @@ export default function RelatorioPage() {
         </Section>
       </div>
     </div>
+  )
+}
+
+// ── Suspense obrigatório para useSearchParams no Next.js 13+ ──────────────────
+export default function RelatorioPage() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }} />}>
+      <RelatorioContent />
+    </Suspense>
   )
 }
 
