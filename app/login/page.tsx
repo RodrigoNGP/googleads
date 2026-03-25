@@ -1,11 +1,12 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { setSession, getSession } from '@/lib/auth'
 import { SURL, ANON } from '@/lib/constants'
 import styles from './login.module.css'
 
-export default function LoginPage() {
+// Componente interno isolado — useSearchParams exige Suspense no Next.js 13+
+function LoginContent() {
   const router = useRouter()
   const params = useSearchParams()
   const [tab, setTab] = useState<'cliente' | 'ngp'>('cliente')
@@ -35,14 +36,14 @@ export default function LoginPage() {
       if (!res.ok || data.error) { setError(data.error || 'Erro ao fazer login.'); setLoading(false); return }
 
       setSession({
-        auth: '1',
-        session: data.session_token,
-        user: data.user.nome,
-        role: data.user.role,
-        username: data.user.username,
-        expires: data.expires_at,
-        metaToken: data.user.meta_token,
+        auth:        '1',
+        session:     data.session_token,
+        user:        data.user.nome,
+        role:        data.user.role,
+        username:    data.user.username,
+        expires:     data.expires_at,
         metaAccount: data.user.meta_account_id,
+        // metaToken: NUNCA armazenar — token Meta fica apenas no servidor
       })
 
       setLoadingMsg(`Bem-vindo, ${data.user.nome}!`)
@@ -111,5 +112,14 @@ export default function LoginPage() {
         </div>
       </div>
     </>
+  )
+}
+
+// Suspense obrigatório para useSearchParams no Next.js 13+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }} />}>
+      <LoginContent />
+    </Suspense>
   )
 }
