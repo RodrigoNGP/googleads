@@ -486,15 +486,13 @@ const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
 const _sess        = sessionStorage.getItem('adsboard_session')    || null;
 const _clienteUser = sessionStorage.getItem('ngp_viewing_username') || null;
 
-// Recupera conta/token transferidos pelo adsboard via localStorage (nova aba não tem sessionStorage)
-const _transferAccount = localStorage.getItem('_ngp_rel_account') || '';
-const _transferToken   = localStorage.getItem('_ngp_rel_token')   || '';
-localStorage.removeItem('_ngp_rel_account');
-localStorage.removeItem('_ngp_rel_token');
-
-const _metaToken   = _transferToken   || sessionStorage.getItem('adsboard_meta_token')   || null;
-const _metaAccount = _transferAccount || sessionStorage.getItem('ngp_viewing_account')   ||
-                                         sessionStorage.getItem('adsboard_meta_account') || null;
+// account_id vem da URL (passado pelo dashboard como param, sobrevive ao redirect de login)
+// Token Meta NUNCA chega ao cliente — chamadas vão pelo proxy Supabase
+(function(){ localStorage.removeItem('_ngp_rel_account'); localStorage.removeItem('_ngp_rel_token'); })();
+const _urlAccount  = new URLSearchParams(window.location.search).get('account') || '';
+const _metaAccount = _urlAccount ||
+                     sessionStorage.getItem('ngp_viewing_account')   ||
+                     sessionStorage.getItem('adsboard_meta_account') || null;
 let cloudId=null;
 
 function loadData(){
@@ -569,8 +567,10 @@ const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function loadFromCloud(id){
   if(!id||!UUID_RE.test(id)){alert('ID de relatório inválido.');return;}
   try{
+    // Usa sessão autenticada quando disponível; anon key apenas para links públicos compartilhados
+    const authToken = _sess || ANON;
     const res=await fetch(SURL+'/rest/v1/relatorios?id=eq.'+encodeURIComponent(id)+'&select=id,dados',{
-      headers:{'apikey':ANON,'Authorization':'Bearer '+ANON}
+      headers:{'apikey':ANON,'Authorization':'Bearer '+authToken}
     });
     const data=await res.json();
     if(!res.ok||!data||!data.length)throw new Error('Relatório não encontrado');
@@ -907,8 +907,8 @@ function renderForm(){
       </div>
       <div style="display:flex;gap:10px;align-items:center">
         <span id="stag" class="saved-tag" style="opacity:0">✓ salvo</span>
-        ${_metaToken&&_metaAccount?`<button class="btn-meta-import no-print" onclick="openMetaImport()">📊 Importar Meta</button>`:''}
-        ${_metaToken&&_metaAccount?`<button class="btn-meta-comp no-print" onclick="openMetaComp()">📊 Meta + Comparação</button>`:''}
+        ${_sess&&_metaAccount?`<button class="btn-meta-import no-print" onclick="openMetaImport()">📊 Importar Meta</button>`:''}
+        ${_sess&&_metaAccount?`<button class="btn-meta-comp no-print" onclick="openMetaComp()">📊 Meta + Comparação</button>`:''}
         <button id="btn-cloud" class="btn btn-ghost" onclick="saveToCloud()">☁ Salvar na nuvem</button>
         <button class="btn btn-ghost" onclick="showPreview()">Prévia</button>
         <button class="btn btn-red" onclick="doPrint()">⬇ Gerar PDF</button>
@@ -1426,15 +1426,22 @@ function fmtDec(v){const n=parseFloat(v)||0;return n.toLocaleString('pt-BR',{min
 function todayStr(){return new Date().toISOString().split('T')[0];}
 function daysAgoStr(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().split('T')[0];}
 
-function buildMetaUrl(account, token, mode, preset, from, until){
-  const fields='spend,reach,impressions,clicks,ctr,actions,cost_per_action_type,frequency,cpm';
-  let q;
+// Token Meta NUNCA sai para o cliente — todas as chamadas vão pelo proxy Supabase
+async function callMetaProxy(mode, preset, from, until){
+  const params = {fields:'spend,reach,impressions,clicks,ctr,actions,cost_per_action_type,frequency,cpm'};
   if(mode==='custom'&&from&&until){
-    q=`fields=${fields}&time_range={"since":"${from}","until":"${until}"}`;
+    params.time_range = JSON.stringify({since:from, until:until});
   } else {
-    q=`fields=${fields}&date_preset=${preset}`;
+    params.date_preset = preset;
   }
-  return `https://graph.facebook.com/v19.0/act_${encodeURIComponent(account)}/insights?${q}&access_token=${encodeURIComponent(token)}`;
+  const res = await fetch(SURL+'/functions/v1/meta-proxy',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+_sess},
+    body: JSON.stringify({session_token:_sess, endpoint:'insights', params, account_id:_metaAccount})
+  });
+  const json = await res.json();
+  if(!res.ok || json.error) throw new Error(json.error?.message || json.error || 'Erro no proxy Meta');
+  return json;
 }
 
 function parseMetaRow(row){
@@ -1528,9 +1535,7 @@ async function fetchMetaInsights(){
   status.className='meta-status show';status.textContent='Buscando dados do Meta Ads...';
   preview.className='meta-preview-wrap';errEl.className='meta-err';
   try{
-    const url=buildMetaUrl(_metaAccount,_metaToken,_metaMode,_metaPreset,_metaFrom,_metaUntil);
-    const res=await fetch(url);const json=await res.json();
-    if(json.error)throw new Error(json.error.message||'Erro na API Meta');
+    const json=await callMetaProxy(_metaMode,_metaPreset,_metaFrom,_metaUntil);
     const row=json.data&&json.data[0];
     if(!row)throw new Error('Nenhum dado encontrado para o período selecionado.');
     _metaData=parseMetaRow(row);
@@ -1634,9 +1639,7 @@ async function fetchCompInsights(slot){
     if(slot==='A'){({mode,preset,from,until}=_compA);}
     else{({mode,preset,from,until}=resolveCompB());}
 
-    const url=buildMetaUrl(_metaAccount,_metaToken,mode,preset,from,until);
-    const res=await fetch(url); const json=await res.json();
-    if(json.error) throw new Error(json.error.message||'Erro Meta API');
+    const json=await callMetaProxy(mode,preset,from,until);
     const row=json.data&&json.data[0];
     if(!row) throw new Error('Sem dados para o período.');
     const parsed=parseMetaRow(row);

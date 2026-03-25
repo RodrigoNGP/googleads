@@ -549,11 +549,11 @@ if (uFoto) {
 }
 document.getElementById('user-name').textContent = uName;
 
-// Transfere conta e token do cliente para o relatório (nova aba não tem sessionStorage)
+// Abre relatório em nova aba — account_id vai na URL (não é segredo); token Meta NUNCA sai para o cliente
 function openRelatorio() {
-  localStorage.setItem('_ngp_rel_account', sessionStorage.getItem('ngp_viewing_account') || '');
-  localStorage.setItem('_ngp_rel_token',   sessionStorage.getItem('adsboard_meta_token')  || '');
-  window.open('relatorio.html?novo=1', '_blank');
+  const accountId = sessionStorage.getItem('ngp_viewing_account') || '';
+  const dest = 'relatorio.html?novo=1' + (accountId ? '&account=' + encodeURIComponent(accountId) : '');
+  window.open(dest, '_blank');
 }
 
 function doLogout() {
