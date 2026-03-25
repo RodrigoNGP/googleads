@@ -459,7 +459,7 @@ function buildUTM() {
     html += '<span style="color:var(--text3)">?</span>';
     html += qs.split('&').map(p => {
       const [k,v] = p.split('=');
-      return `<span class="pk">${k}</span><span style="color:var(--text3)">=</span><span class="pv">${v||''}</span>`;
+      return `<span class="pk">${esc(k)}</span><span style="color:var(--text3)">=</span><span class="pv">${esc(v||'')}</span>`;
     }).join('<span style="color:var(--text3)">&amp;</span>');
   }
   output.className = 'url-text';

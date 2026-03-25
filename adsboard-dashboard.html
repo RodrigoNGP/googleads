@@ -816,35 +816,21 @@ function backToAccounts() {
   renderGrid(allClients);
 }
 
-// ── META PROXY ──
+// ── META PROXY ── Token Meta fica 100% server-side; cliente nunca recebe nem envia o token
 async function metaCall(endpoint, params={}) {
-  const viewing = sessionStorage.getItem('ngp_viewing_account'); // account_id do cliente selecionado
-  const token   = sessionStorage.getItem('adsboard_meta_token');
-
-  // Use proxy — SEMPRE passa account_id do cliente selecionado
-  if(sess) {
-    const res = await fetch(SURL+'/functions/v1/meta-proxy', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
-      body: JSON.stringify({
-        session_token: sess,
-        endpoint,
-        params,
-        account_id: viewing || null
-      })
-    });
-    if(!res.ok){
-      const e=await res.json().catch(()=>({}));
-      const errObj=e.error||e;
-      const msg=typeof errObj==='string'?errObj:(errObj.message||errObj.error_user_msg||errObj.error_user_title||JSON.stringify(errObj));
-      throw new Error('HTTP '+res.status+': '+msg);
-    }
-    return res.json();
+  if(!sess) throw new Error('Sessão inválida. Faça login novamente.');
+  const viewing = sessionStorage.getItem('ngp_viewing_account');
+  const res = await fetch(SURL+'/functions/v1/meta-proxy', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},
+    body: JSON.stringify({session_token:sess, endpoint, params, account_id:viewing||null})
+  });
+  if(!res.ok){
+    const e=await res.json().catch(()=>({}));
+    const errObj=e.error||e;
+    const msg=typeof errObj==='string'?errObj:(errObj.message||errObj.error_user_msg||errObj.error_user_title||JSON.stringify(errObj));
+    throw new Error('HTTP '+res.status+': '+msg);
   }
-
-  // Direct fallback
-  const qs = new URLSearchParams({...params, access_token: token});
-  const res = await fetch(`https://graph.facebook.com/v19.0/${endpoint}?${qs}`);
   return res.json();
 }
 

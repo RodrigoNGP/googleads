@@ -412,17 +412,30 @@ function updateModelBadge() {
 document.getElementById('model-select').addEventListener('change', updateModelBadge);
 updateModelBadge();
 
-// ── SALVAR CHAVE LOCALMENTE ──────────────────────────────────────────────────
+// ── SALVAR CHAVE NA SESSÃO ────────────────────────────────────────────────────
+// sessionStorage: chaves de API nunca persistem além da aba atual (segurança)
 function saveKey() {
   const key = document.getElementById('api-key').value;
   const ep  = document.getElementById('custom-endpoint').value;
-  if (key) localStorage.setItem('ngp_ia_key_' + currentProvider, key);
-  if (ep)  localStorage.setItem('ngp_ia_endpoint_custom', ep);
+  if (key) sessionStorage.setItem('ngp_ia_key_' + currentProvider, key);
+  if (ep)  sessionStorage.setItem('ngp_ia_endpoint_custom', ep);
+  // Limpa qualquer chave antiga que possa ter ficado em localStorage
+  localStorage.removeItem('ngp_ia_key_' + currentProvider);
+  localStorage.removeItem('ngp_ia_endpoint_custom');
 }
 
 function loadSavedKey() {
-  const key = localStorage.getItem('ngp_ia_key_' + currentProvider) || '';
-  const ep  = localStorage.getItem('ngp_ia_endpoint_custom') || '';
+  // Lê de sessionStorage; faz upgrade de chaves legadas do localStorage para sessionStorage e as remove
+  let key = sessionStorage.getItem('ngp_ia_key_' + currentProvider) || '';
+  let ep  = sessionStorage.getItem('ngp_ia_endpoint_custom') || '';
+  if (!key) {
+    const legacy = localStorage.getItem('ngp_ia_key_' + currentProvider) || '';
+    if (legacy) { sessionStorage.setItem('ngp_ia_key_' + currentProvider, legacy); localStorage.removeItem('ngp_ia_key_' + currentProvider); key = legacy; }
+  }
+  if (!ep) {
+    const legacyEp = localStorage.getItem('ngp_ia_endpoint_custom') || '';
+    if (legacyEp) { sessionStorage.setItem('ngp_ia_endpoint_custom', legacyEp); localStorage.removeItem('ngp_ia_endpoint_custom'); ep = legacyEp; }
+  }
   document.getElementById('api-key').value = key;
   if (ep) document.getElementById('custom-endpoint').value = ep;
 }
