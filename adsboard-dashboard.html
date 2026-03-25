@@ -736,13 +736,11 @@ function selectAccountCard(el) {
   const username  = el.getAttribute('data-username');
   const nome      = el.getAttribute('data-nome');
   const accountId = el.getAttribute('data-account');
-  console.log('selectAccountCard:', username, nome, accountId);
   selectAccount(username, nome, accountId);
 }
 
 function selectAccount(username, nome, accountId) {
   if(!accountId) { alert('Cliente "'+nome+'" não tem conta configurada no Supabase.'); return; }
-  console.log('[selectAccount] Setting account:', accountId, 'for:', nome);
   sessionStorage.setItem('ngp_viewing_account', accountId);
   sessionStorage.setItem('ngp_viewing_name', nome);
   sessionStorage.setItem('ngp_viewing_username', username);

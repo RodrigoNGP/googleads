@@ -493,7 +493,7 @@ function loadMetrics() {
   }
 
   display.innerHTML = `<div class="metrics-grid">${
-    items.map(i=>`<div class="metric-pill"><div class="mk">${i.k}</div><div class="mv">${i.v}</div></div>`).join('')
+    items.map(i=>`<div class="metric-pill"><div class="mk">${esc(i.k)}</div><div class="mv">${esc(i.v)}</div></div>`).join('')
   }</div>`;
 }
 
