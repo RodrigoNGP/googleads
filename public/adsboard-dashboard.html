@@ -1571,8 +1571,20 @@ function renderKPIs() {
     campaigns:     ()=>kpiCard('Campanhas',allCampaigns.length+' total',act+' ativas / '+(allCampaigns.length-act)+' pausadas'),
   };
 
-  const el = document.getElementById('kpi-all');
-  if(el) el.innerHTML = selectedMetrics.map(id => M[id] ? M[id]() : '').join('');
+  // Distribui métricas pelas seções corretas conforme categoria do METRIC_CATALOG
+  const catToEl = { Financeiro: 'kpi-fin', Resultados: 'kpi-res', Alcance: 'kpi-reach', Geral: 'kpi-fin' };
+  ['kpi-fin','kpi-res','kpi-reach'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.innerHTML = '';
+  });
+  selectedMetrics.forEach(id => {
+    const meta = METRIC_CATALOG.find(m => m.id === id);
+    if(!meta || !M[id]) return;
+    const el = document.getElementById(catToEl[meta.cat] || 'kpi-fin');
+    if(el) el.innerHTML += M[id]();
+  });
+  // kpi-all mantido oculto para compatibilidade com o builder
+  const allEl = document.getElementById('kpi-all');
+  if(allEl) allEl.innerHTML = selectedMetrics.map(id => M[id] ? M[id]() : '').join('');
 }
 
 // ── PLATAFORMAS ──
