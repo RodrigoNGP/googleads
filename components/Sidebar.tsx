@@ -10,7 +10,7 @@ const LogoIcon = () => (
   </svg>
 )
 
-interface NavItem { icon: string; label: string; href: string }
+interface NavItem { icon: string; label: string; href: string; html?: boolean }
 
 const ngpNav: NavItem[] = [
   { icon: '⊞', label: 'Resumo', href: '/dashboard' },
@@ -19,10 +19,28 @@ const ngpNav: NavItem[] = [
   { icon: '📄', label: 'Relatório', href: '/relatorio' },
 ]
 
+const plataformasNav: NavItem[] = [
+  { icon: '📈', label: 'AdsBOARD', href: '/adsboard-dashboard.html', html: true },
+  { icon: '🤖', label: 'IA Análise', href: '/ia-analise.html', html: true },
+  { icon: '🔗', label: 'UTM Builder', href: '/utm-builder.html', html: true },
+]
+
 export default function Sidebar() {
   const router = useRouter()
   const pathname = usePathname()
   const sess = getSession()
+
+  // Ponte de sessão: Next.js (ngp_session) → HTML pages (adsboard_*)
+  function goToHtml(href: string) {
+    const s = getSession()
+    if (s) {
+      sessionStorage.setItem('adsboard_session', s.session || '')
+      sessionStorage.setItem('adsboard_auth', s.auth || '1')
+      sessionStorage.setItem('adsboard_role', s.role || '')
+      sessionStorage.setItem('adsboard_user', s.user || '')
+    }
+    window.location.href = href
+  }
 
   async function doLogout() {
     if (!confirm('Deseja sair?')) return
@@ -63,6 +81,16 @@ export default function Sidebar() {
           </button>
         ))}
         <div className={styles.navLabel} style={{ marginTop: 12 }}>PLATAFORMAS</div>
+        {plataformasNav.map(item => (
+          <button
+            key={item.href}
+            className={styles.navItem}
+            onClick={() => item.html ? goToHtml(item.href) : router.push(item.href)}
+          >
+            <span>{item.icon}</span>
+            {item.label}
+          </button>
+        ))}
       </nav>
 
       <div className={styles.footer}>
