@@ -590,6 +590,8 @@ async function loadFromCloud(id){
   }
 }
 function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+// safeUrl: só permite http:// e https:// — bloqueia javascript:, data:, vbscript:, etc.
+function safeUrl(u){if(!u)return'';const s=String(u).trim();return /^https?:\/\//i.test(s)?esc(s):'';}
 
 // ── VS TAG ────────────────────────────────────────────────────────────────────
 function calcVs(r,s){
@@ -747,7 +749,7 @@ function renderPlatForm(pd, ci, plat){
         ${(d.anexos||[{img:'',comment:''},{img:'',comment:''}]).map((an,ai)=>`
         <div class="anexo-wrap">
           <div class="anexo-img-area" onclick="handlePlatAnexo(${ci},'${plat}',${ai})">
-            ${an.img?`<img src="${an.img}" alt=""/>`:`<div class="img-placeholder"><div class="img-plus" style="font-size:16px">+</div><div class="img-lbl">PDF / Print</div></div>`}
+            ${an.img?`<img src="${esc(an.img)}" alt=""/>`:`<div class="img-placeholder"><div class="img-plus" style="font-size:16px">+</div><div class="img-lbl">PDF / Print</div></div>`}
           </div>
           <textarea class="anexo-comment" rows="2" placeholder="Comentário sobre este anexo..." oninput="updPlatAnexoComment(${ci},'${plat}',${ai},this.value)">${esc(an.comment||'')}</textarea>
         </div>`).join('')}
@@ -773,7 +775,7 @@ function renderMiniCriativo(c,ci){
   </div>`;
 }
 function imgBoxMini(src,label,type,idx){
-  if(src)return`<div class="img-upload" style="min-height:70px" onclick="handleImg('${type}',${idx})"><img src="${src}" alt=""/></div>`;
+  if(src)return`<div class="img-upload" style="min-height:70px" onclick="handleImg('${type}',${idx})"><img src="${esc(src)}" alt=""/></div>`;
   return`<div class="img-upload" style="min-height:70px" onclick="handleImg('${type}',${idx})"><div class="img-placeholder"><div class="img-plus" style="font-size:16px">+</div><div class="img-lbl">${label}</div></div></div>`;
 }
 
@@ -807,7 +809,7 @@ function renderCriativoCard(c,ci){
   </div>`;
 }
 function imgBox(src,label,type,idx){
-  if(src)return`<div class="img-upload" onclick="handleImg('${type}',${idx})"><img src="${src}" alt=""/></div>`;
+  if(src)return`<div class="img-upload" onclick="handleImg('${type}',${idx})"><img src="${esc(src)}" alt=""/></div>`;
   return`<div class="img-upload" onclick="handleImg('${type}',${idx})"><div class="img-placeholder"><div class="img-plus">+</div><div class="img-lbl">${label}</div></div></div>`;
 }
 
@@ -980,7 +982,7 @@ function renderForm(){
           ${D.anexos.map((an,i)=>`
           <div class="anexo-wrap">
             <div class="anexo-img-area" onclick="handleImg('anexo',${i})">
-              ${an.img?`<img src="${an.img}" alt=""/>`:`<div class="img-placeholder"><div class="img-plus">+</div><div class="img-lbl">Anexo ${i+1} · PDF / Print</div></div>`}
+              ${an.img?`<img src="${esc(an.img)}" alt=""/>`:`<div class="img-placeholder"><div class="img-plus">+</div><div class="img-lbl">Anexo ${i+1} · PDF / Print</div></div>`}
             </div>
             <textarea class="anexo-comment" rows="2" placeholder="Comentário sobre este anexo..." oninput="updAnexoComment(${i},this.value)">${esc(an.comment||'')}</textarea>
           </div>`).join('')}
@@ -1077,7 +1079,7 @@ function pPlatCamp(camp){
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
     ${(pd.anexos||[]).filter(a=>a.img).map(a=>`
     <div class="p-anexo-item">
-      <img class="p-anexo-img" src="${a.img}" alt=""/>
+      <img class="p-anexo-img" src="${esc(a.img)}" alt=""/>
       ${a.comment?`<div class="p-anexo-comment">${esc(a.comment)}</div>`:''}
     </div>`).join('')}
   </div>`:''}`;
@@ -1105,7 +1107,7 @@ function pMiniCriativo(c){
         <div class="p-c-lbl">RESULTADO</div><div class="p-c-val" style="font-weight:700">${esc(c.resultado)||'—'}</div>
         <div class="p-c-lbl">POR QUE GANHOU</div><div class="p-c-val" style="margin-bottom:0">${esc(c.porqueGanha)||'—'}</div>
       </div>
-      <div>${c.img?`<img src="${c.img}" style="width:100%;border-radius:4px"/>`:`<div class="p-no-img"><span>Sem imagem</span></div>`}</div>
+      <div>${c.img?`<img src="${esc(c.img)}" style="width:100%;border-radius:4px"/>`:`<div class="p-no-img"><span>Sem imagem</span></div>`}</div>
     </div>
   </div>`;
 }
@@ -1136,7 +1138,7 @@ function renderPreview(){
         <div class="reportei-preview" style="margin-top:20px">
           <span class="reportei-preview-badge">REPORTEI</span>
           ${d.linkReportei
-            ?`<a class="reportei-preview-url" href="${esc(d.linkReportei)}" target="_blank" rel="noopener">${esc(d.linkReportei)}</a>`
+            ?`<a class="reportei-preview-url" href="${safeUrl(d.linkReportei)}" target="_blank" rel="noopener noreferrer">${esc(d.linkReportei)}</a>`
             :`<span class="reportei-preview-url empty">Link não informado</span>`}
         </div>
 
@@ -1177,7 +1179,7 @@ function renderPreview(){
                   <div class="p-c-lbl">NOME / ID</div><div class="p-c-val ${c.nome?'':'empty'}">${esc(c.nome)||'—'}</div>
                   ${c.chips.some(ch=>ch.val)?`<div class="p-c-lbl">RESULTADOS</div><div class="p-chips">${c.chips.filter(ch=>ch.val).map(ch=>`<div class="p-chip"><div class="p-chip-lbl">${esc(ch.label)}</div><div class="p-chip-val">${esc(ch.val)}</div></div>`).join('')}</div>`:''}
                   <div class="p-c-lbl">POR QUE ESTÁ GANHANDO</div><div class="p-c-val ${c.porqueGanha?'':'empty'}">${esc(c.porqueGanha)||'—'}</div>
-                  ${c.img?`<img class="p-img" src="${c.img}" alt=""/>`:`<div class="p-no-img"><span>Sem imagem</span></div>`}
+                  ${c.img?`<img class="p-img" src="${esc(c.img)}" alt=""/>`:`<div class="p-no-img"><span>Sem imagem</span></div>`}
                 </div>
               </div>`).join('')}
           </div>
@@ -1206,7 +1208,7 @@ function renderPreview(){
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             ${d.anexos.filter(a=>a.img).map(a=>`
             <div class="p-anexo-item">
-              <img class="p-anexo-img" src="${a.img}" alt=""/>
+              <img class="p-anexo-img" src="${esc(a.img)}" alt=""/>
               ${a.comment?`<div class="p-anexo-comment">${esc(a.comment)}</div>`:''}
             </div>`).join('')}
           </div>

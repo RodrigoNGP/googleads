@@ -553,7 +553,7 @@ document.getElementById('user-name').textContent = uName;
 function openRelatorio() {
   const accountId = sessionStorage.getItem('ngp_viewing_account') || '';
   const dest = 'relatorio.html?novo=1' + (accountId ? '&account=' + encodeURIComponent(accountId) : '');
-  window.open(dest, '_blank');
+  window.open(dest, '_blank', 'noopener,noreferrer');
 }
 
 function doLogout() {
@@ -662,7 +662,7 @@ async function loadRelatorios() {
           <div style="font-weight:700;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(titulo)}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px;">📅 ${esc(periodo)} &nbsp;·&nbsp; Atualizado em ${data_fmt}</div>
         </div>
-        <button onclick="window.open('relatorio.html?id=${r.id}','_blank')" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap;flex-shrink:0;font-family:'Sora',sans-serif;transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">Abrir →</button>
+        <button onclick="window.open('relatorio.html?id=${r.id}','_blank','noopener,noreferrer')" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap;flex-shrink:0;font-family:'Sora',sans-serif;transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">Abrir →</button>
       </div>`;
     }).join('');
   } catch(e) {
