@@ -261,7 +261,7 @@ document.getElementById('welcome-title').textContent = 'Olá, ' + nome + '! 👋
 
 function logout() {
   fetch(SURL + '/functions/v1/logout', {
-    method:'POST', headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+    method:'POST', headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+session},
     body: JSON.stringify({ token: session })
   }).catch(()=>{});
   sessionStorage.clear();
@@ -272,7 +272,7 @@ function logout() {
 async function metaCall(endpoint, params={}) {
   const res = await fetch(SURL + '/functions/v1/meta-proxy', {
     method: 'POST',
-    headers: {'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+    headers: {'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+session},
     body: JSON.stringify({ session_token: session, endpoint, params })
   });
   if(!res.ok) { const e=await res.json(); throw new Error(e.error||'Erro Meta API'); }
@@ -498,7 +498,7 @@ async function loadRelatorios() {
     const res = await fetch(
       SURL + '/rest/v1/relatorios?cliente_username=eq.' + encodeURIComponent(username) +
       '&select=id,titulo,periodo,created_at&order=created_at.desc&limit=20',
-      { headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + ANON } }
+      { headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + session } }
     );
     const data = await res.json();
     if (!res.ok) throw new Error('Erro ao buscar relatórios');

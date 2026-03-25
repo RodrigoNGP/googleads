@@ -352,12 +352,44 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
 
       <!-- RESUMO -->
       <div id="sub-resumo">
+
+        <!-- Barra de filtro de campanhas para KPIs -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:12px;color:var(--text3);">Métricas calculadas com base nas campanhas selecionadas</div>
+          <button id="camp-filter-btn" onclick="openCampFilter()" style="display:flex;align-items:center;gap:6px;padding:6px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:#fff;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="if(!selectedCampaignIds){this.style.borderColor='var(--border)';this.style.color='var(--text2)'}">
+            🎯 Filtrar campanhas
+            <span id="camp-filter-badge" style="display:none;background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;font-size:10px;font-weight:700;"></span>
+          </button>
+        </div>
+
         <div class="section-label">💰 Financeiro <span>Meta Ads</span></div>
         <div class="kpi-grid" id="kpi-fin"></div>
         <div class="section-label">🎯 Resultados</div>
         <div class="kpi-grid" id="kpi-res"></div>
         <div class="section-label">📣 Alcance</div>
         <div class="kpi-grid" id="kpi-reach"></div>
+
+        <!-- Modal seleção de campanhas -->
+        <div id="camp-filter-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;" onclick="if(event.target===this)closeCampFilter()">
+          <div style="background:#fff;border-radius:16px;width:min(520px,95vw);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.2);overflow:hidden;">
+            <div style="padding:18px 20px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="font-size:15px;font-weight:700;color:var(--dark);">Selecionar campanhas</div>
+                <div style="font-size:11px;color:var(--text3);margin-top:2px;">Escolha quais campanhas entram no cálculo das métricas</div>
+              </div>
+              <button onclick="closeCampFilter()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--text3);padding:4px;">✕</button>
+            </div>
+            <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;">
+              <button onclick="selectAllCamps(true)"  style="flex:1;padding:6px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:#fff;font-family:'Sora',sans-serif;font-size:12px;cursor:pointer;font-weight:600;color:var(--text2);">✅ Todas</button>
+              <button onclick="selectAllCamps(false)" style="flex:1;padding:6px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:#fff;font-family:'Sora',sans-serif;font-size:12px;cursor:pointer;font-weight:600;color:var(--text2);">☐ Limpar</button>
+            </div>
+            <div id="camp-filter-list" style="overflow-y:auto;flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:2px;"></div>
+            <div style="padding:14px 16px;border-top:1px solid var(--border);display:flex;gap:8px;">
+              <button onclick="closeCampFilter()" style="flex:1;padding:9px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;color:var(--text2);">Cancelar</button>
+              <button onclick="applyCampFilter()" style="flex:2;padding:9px;border:none;border-radius:var(--radius-sm);background:var(--red);color:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">Aplicar</button>
+            </div>
+          </div>
+        </div>
         <div class="charts-row">
           <div class="chart-card">
             <div class="chart-header">
@@ -558,15 +590,74 @@ function openRelatorio() {
 
 function doLogout() {
   if(!confirm('Deseja sair?')) return;
-  fetch(SURL+'/functions/v1/logout',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},body:JSON.stringify({token:sess})}).catch(()=>{});
+  fetch(SURL+'/functions/v1/logout',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},body:JSON.stringify({token:sess})}).catch(()=>{});
   sessionStorage.clear(); window.location.href='login.html';
 }
 
 // ── STATE ──
 let allClients = [];
 let allCampaigns = [];
+let selectedCampaignIds = null; // null = todas, Set = seleção específica
 let currentPeriod = 'last30';
 let chartMetric = 'spend';
+
+// Retorna campanhas filtradas pela seleção atual
+function getFilteredCampaigns() {
+  if (!selectedCampaignIds) return allCampaigns;
+  return allCampaigns.filter(c => selectedCampaignIds.has(c.id));
+}
+
+// Abre modal de seleção de campanhas para os KPIs
+function openCampFilter() {
+  if (!allCampaigns.length) return;
+  const overlay = document.getElementById('camp-filter-overlay');
+  const list    = document.getElementById('camp-filter-list');
+  const current = selectedCampaignIds ?? new Set(allCampaigns.map(c => c.id));
+
+  list.innerHTML = allCampaigns.map(c => `
+    <label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s;font-size:13px;color:var(--text);" onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background=''">
+      <input type="checkbox" value="${esc(c.id)}" ${current.has(c.id)?'checked':''} style="width:15px;height:15px;accent-color:var(--red);cursor:pointer;">
+      <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</span>
+      <span style="font-size:11px;color:var(--text3);flex-shrink:0;">R$ ${fmt(c.spend)}</span>
+      <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:${c.status==='ACTIVE'?'#dcfce7':'#f3f4f6'};color:${c.status==='ACTIVE'?'#16a34a':'var(--text3)'};flex-shrink:0;">${c.status==='ACTIVE'?'Ativa':'Pausada'}</span>
+    </label>`).join('');
+
+  overlay.style.display = 'flex';
+}
+
+function closeCampFilter() {
+  document.getElementById('camp-filter-overlay').style.display = 'none';
+}
+
+function selectAllCamps(val) {
+  document.querySelectorAll('#camp-filter-list input[type=checkbox]')
+    .forEach(cb => cb.checked = val);
+}
+
+function applyCampFilter() {
+  const checked = [...document.querySelectorAll('#camp-filter-list input[type=checkbox]:checked')]
+    .map(cb => cb.value);
+  selectedCampaignIds = checked.length === allCampaigns.length ? null : new Set(checked);
+  closeCampFilter();
+  renderKPIs();
+  updateCampFilterBadge();
+}
+
+function updateCampFilterBadge() {
+  const badge = document.getElementById('camp-filter-badge');
+  const btn   = document.getElementById('camp-filter-btn');
+  if (!badge || !btn) return;
+  if (!selectedCampaignIds) {
+    badge.style.display = 'none';
+    btn.style.borderColor = 'var(--border)';
+    btn.style.color = 'var(--text2)';
+  } else {
+    badge.textContent = selectedCampaignIds.size + '/' + allCampaigns.length;
+    badge.style.display = 'inline-flex';
+    btn.style.borderColor = 'var(--red)';
+    btn.style.color = 'var(--red)';
+  }
+}
 const charts = {};
 const COLORS = ['#3b82f6','#22c55e','#a855f7','#f59e0b','#14b8a6','#ef4444','#f97316','#8b5cf6','#ec4899','#06b6d4'];
 const BG_COLORS = ['135deg,#3b82f6,#7c3aed','135deg,#059669,#14b8a6','135deg,#dc2626,#f97316','135deg,#7c3aed,#ec4899','135deg,#0891b2,#3b82f6','135deg,#16a34a,#65a30d','135deg,#ea580c,#f59e0b','135deg,#be185d,#7c3aed'];
@@ -643,7 +734,7 @@ async function loadRelatorios() {
   try {
     var res = await fetch(
       SURL+'/rest/v1/relatorios?cliente_username=eq.'+encodeURIComponent(username)+'&select=id,titulo,periodo,updated_at&order=updated_at.desc',
-      { headers:{'apikey':ANON,'Authorization':'Bearer '+ANON} }
+      { headers:{'apikey':ANON,'Authorization':'Bearer '+sess} }
     );
     var data = await res.json();
     loading.style.display = 'none';
@@ -677,7 +768,7 @@ async function init() {
     // 1. Try edge function get-ngp-data
     const r = await fetch(SURL+'/functions/v1/get-ngp-data', {
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},
       body: JSON.stringify({session_token: sess})
     });
     const d = await r.json();
@@ -686,7 +777,6 @@ async function init() {
       throw new Error(d.error || 'Falha ao carregar dados NGP. Verifique a Edge Function get-ngp-data.');
     }
 
-    if(d.meta_token) sessionStorage.setItem('adsboard_meta_token', d.meta_token);
     allClients = d.clientes || [];
 
     renderGrid(allClients);
@@ -866,6 +956,8 @@ async function loadData() {
 
     showLoading('Buscando métricas ('+campaigns.length+' campanhas)...');
     allCampaigns = [];
+    selectedCampaignIds = null; // reset seleção ao recarregar dados
+    updateCampFilterBadge();
     const dateParam = getDateParam();
 
     for(let i=0; i<campaigns.length; i+=10) {
@@ -898,24 +990,25 @@ async function loadData() {
 function onPeriodChange() { currentPeriod=document.getElementById('period-filter').value; loadData(); }
 
 function saveMetricsForIA() {
-  const tSpend  = allCampaigns.reduce((s,c)=>s+c.spend,0);
-  const tImp    = allCampaigns.reduce((s,c)=>s+c.impressions,0);
-  const tClk    = allCampaigns.reduce((s,c)=>s+c.clicks,0);
-  const tLeads  = allCampaigns.reduce((s,c)=>s+c.leads,0);
-  const tPur    = allCampaigns.reduce((s,c)=>s+c.purchases,0);
-  const tRev    = allCampaigns.reduce((s,c)=>s+c.purchaseValue,0);
+  const fc      = getFilteredCampaigns();
+  const tSpend  = fc.reduce((s,c)=>s+c.spend,0);
+  const tImp    = fc.reduce((s,c)=>s+c.impressions,0);
+  const tClk    = fc.reduce((s,c)=>s+c.clicks,0);
+  const tLeads  = fc.reduce((s,c)=>s+c.leads,0);
+  const tPur    = fc.reduce((s,c)=>s+c.purchases,0);
+  const tRev    = fc.reduce((s,c)=>s+c.purchaseValue,0);
   const avgCtr  = tImp>0 ? (tClk/tImp*100).toFixed(2) : 0;
   const avgRoas = tSpend>0 ? (tRev/tSpend).toFixed(2) : 0;
   const avgCpc  = tClk>0  ? (tSpend/tClk).toFixed(2)  : 0;
   const avgCpl  = tLeads>0? (tSpend/tLeads).toFixed(2) : 0;
-  const active  = allCampaigns.filter(c=>c.status==='ACTIVE').length;
+  const active  = fc.filter(c=>c.status==='ACTIVE').length;
   const periodLabel = document.getElementById('period-filter')?.selectedOptions[0]?.text || currentPeriod;
   sessionStorage.setItem('ngp_ia_metrics', JSON.stringify({
     spend: tSpend.toFixed(2), impressions: Math.round(tImp),
     clicks: Math.round(tClk), leads: tLeads, purchases: tPur,
     revenue: tRev.toFixed(2), ctr: avgCtr, roas: avgRoas,
     cpc: avgCpc, cpl: avgCpl, active_campaigns: active,
-    total_campaigns: allCampaigns.length
+    total_campaigns: fc.length
   }));
   sessionStorage.setItem('ngp_ia_period', periodLabel);
 }
@@ -925,17 +1018,18 @@ function kpiCard(label, value, sub='', cls='') {
 }
 
 function renderKPIs() {
-  const tSpend=allCampaigns.reduce((s,c)=>s+c.spend,0);
-  const tImp=allCampaigns.reduce((s,c)=>s+c.impressions,0);
-  const tClk=allCampaigns.reduce((s,c)=>s+c.clicks,0);
-  const tConv=allCampaigns.reduce((s,c)=>s+c.conversations,0);
-  const tLeads=allCampaigns.reduce((s,c)=>s+c.leads,0);
-  const tPur=allCampaigns.reduce((s,c)=>s+c.purchases,0);
-  const tRev=allCampaigns.reduce((s,c)=>s+c.purchaseValue,0);
+  const fc=getFilteredCampaigns();
+  const tSpend=fc.reduce((s,c)=>s+c.spend,0);
+  const tImp=fc.reduce((s,c)=>s+c.impressions,0);
+  const tClk=fc.reduce((s,c)=>s+c.clicks,0);
+  const tConv=fc.reduce((s,c)=>s+c.conversations,0);
+  const tLeads=fc.reduce((s,c)=>s+c.leads,0);
+  const tPur=fc.reduce((s,c)=>s+c.purchases,0);
+  const tRev=fc.reduce((s,c)=>s+c.purchaseValue,0);
   const avgCtr=tImp>0?(tClk/tImp*100):0;
   const avgRoas=tSpend>0?tRev/tSpend:0;
   const avgCpc=tClk>0?tSpend/tClk:0;
-  const act=allCampaigns.filter(c=>c.status==='ACTIVE').length;
+  const act=fc.filter(c=>c.status==='ACTIVE').length;
 
   document.getElementById('kpi-fin').innerHTML = [
     kpiCard('Investido','R$ '+fmt(tSpend),act+' campanhas ativas'),
@@ -955,7 +1049,7 @@ function renderKPIs() {
     kpiCard('Impressões',fmtI(tImp),'alcance total'),
     kpiCard('Cliques',fmtN(tClk),'no link'),
     kpiCard('CTR médio',avgCtr.toFixed(2)+'%',fmtI(tImp)+' impressões',avgCtr>=2?'good':avgCtr>=1?'warn':''),
-    kpiCard('Campanhas',allCampaigns.length+' total',act+' ativas / '+(allCampaigns.length-act)+' pausadas'),
+    kpiCard('Campanhas',fc.length+(selectedCampaignIds?'/'+allCampaigns.length:'')+' total',act+' ativas / '+(fc.length-act)+' pausadas'),
   ].join('');
 }
 
