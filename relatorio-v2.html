@@ -607,7 +607,11 @@ async function saveToCloud(){
     });
     let data={};
     try{data=await res.json();}catch(_){};
-    if(!res.ok)throw new Error(data.error||'HTTP '+res.status);
+    if(!res.ok){
+      console.error('[save-relatorio] status:',res.status,'body:',JSON.stringify(data));
+      console.error('[save-relatorio] payload keys:',Object.keys(payload),'sess:',_sess?'ok':'NULL','clienteUser:',_clienteUser,'cloudId:',cloudId);
+      throw new Error(data.error||data.message||JSON.stringify(data)||'HTTP '+res.status);
+    }
     cloudId=data.id;
     const url=new URL(window.location.href);
     url.searchParams.set('id',cloudId);
