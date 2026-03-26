@@ -1399,15 +1399,15 @@ function handleImg(type,idx){
     // Pré-preenche cliente com nome vindo do dashboard
     const clienteParam=params.get('cliente');
     if(clienteParam){D.cliente=clienteParam;}
-    // Define período igual ao do dashboard
-    const periodParam=params.get('period');
-    if(periodParam){_metaPreset=periodParam;_metaMode='preset';}
+    // Período é aplicado no setTimeout (evita TDZ — _metaPreset declarado após este IIFE)
   }
   render();
   if(cloudId)showCloudLink();
-  // Auto-importa métricas Meta se veio do dashboard com conta e flag autoimport
+  // Auto-importa métricas Meta — setTimeout garante que _metaPreset já foi declarado
   if(isNovo && params.get('autoimport')==='1' && _metaAccount){
+    const _autoperiod=params.get('period');
     setTimeout(async()=>{
+      if(_autoperiod){_metaPreset=_autoperiod;_metaMode='preset';}
       await fetchMetaInsights();
       if(_metaData){fillMetaIntoReport();}
     },600);
