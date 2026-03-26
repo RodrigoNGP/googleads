@@ -851,15 +851,21 @@ document.getElementById('user-name').textContent = uName;
 function _buildRelParams(extra='') {
   const accountId  = sessionStorage.getItem('ngp_viewing_account') || '';
   const clientName = sessionStorage.getItem('ngp_viewing_name')    || '';
-  const periodMap  = {today:'today',yesterday:'yesterday',last7:'last_7d',last30:'last_30_days',thismonth:'this_month',lastmonth:'last_month',last90:'last_90d'};
-  const metaPreset = periodMap[currentPeriod] || 'last_30_days';
+  const username   = sessionStorage.getItem('ngp_viewing_username')|| '';
+  const periodMap  = {today:'today',yesterday:'yesterday',last7:'last_7d',last30:'last_30d',thismonth:'this_month',lastmonth:'last_month',last90:'last_90d'};
+  const metaPreset = periodMap[currentPeriod] || 'last_30d';
+  // Passa sessão via localStorage temporário (apaga em 60s) — contorna isolamento do sessionStorage em nova aba
+  try{
+    const bridge={sess:sess,auth:'1',role:sessionStorage.getItem('adsboard_role')||'ngp',account:accountId,name:clientName,username,ts:Date.now()};
+    localStorage.setItem('_ngp_bridge',JSON.stringify(bridge));
+  }catch(e){}
   return '?novo=1'
     + (accountId  ? '&account='  + encodeURIComponent(accountId)  : '')
     + (clientName ? '&cliente='  + encodeURIComponent(clientName) : '')
-    + '&period=' + metaPreset + '&autoimport=1' + extra;
+    + '&period=' + metaPreset + extra;
 }
-function openRelatorio()   { window.open('relatorio.html?novo=1'    + _buildRelParams().slice(5), '_blank', 'noopener,noreferrer'); }
-function openRelatorioV2() { window.open('relatorio-v2.html'        + _buildRelParams(),          '_blank', 'noopener,noreferrer'); }
+function openRelatorio()   { window.open('relatorio.html?novo=1'    + _buildRelParams().slice(5), '_blank'); }
+function openRelatorioV2() { window.open('relatorio-v2.html'        + _buildRelParams(),          '_blank'); }
 
 function doLogout() {
   if(!confirm('Deseja sair?')) return;

@@ -484,6 +484,19 @@ function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/<
 
 // ── AUTH GUARD ─────────────────────────────────────────────────────────────────
 (function(){
+  // Tenta restaurar sessão do bridge (localStorage temporário passado pelo dashboard)
+  try{
+    var _b=JSON.parse(localStorage.getItem('_ngp_bridge')||'{}');
+    if(_b.sess&&_b.auth==='1'&&(Date.now()-(_b.ts||0))<60000){
+      sessionStorage.setItem('adsboard_session',_b.sess);
+      sessionStorage.setItem('adsboard_auth',_b.auth);
+      sessionStorage.setItem('adsboard_role',_b.role||'ngp');
+      if(_b.account)sessionStorage.setItem('ngp_viewing_account',_b.account);
+      if(_b.name)   sessionStorage.setItem('ngp_viewing_name',_b.name);
+      if(_b.username)sessionStorage.setItem('ngp_viewing_username',_b.username);
+      localStorage.removeItem('_ngp_bridge'); // usa uma vez só
+    }
+  }catch(e){}
   var a=sessionStorage.getItem('adsboard_auth');
   var s=sessionStorage.getItem('adsboard_session');
   if(a!=='1'||!s){
