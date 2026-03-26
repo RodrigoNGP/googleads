@@ -1049,7 +1049,12 @@ function switchSubPage(page, btn) {
 // ── RELATÓRIOS DO CLIENTE ─────────────────────────────────────────────────────
 async function loadRelatorios(force) {
   var username = sessionStorage.getItem('ngp_viewing_username');
-  if(!username) return;
+  console.log('[loadRelatorios] username:', username, '| sess:', sess ? 'ok' : 'NULL');
+  if(!username) {
+    var emptyEl = document.getElementById('rel-list-empty');
+    if(emptyEl) { emptyEl.style.display='block'; emptyEl.textContent='Username do cliente não encontrado na sessão.'; }
+    return;
+  }
 
   var loading = document.getElementById('rel-list-loading');
   var listEl  = document.getElementById('rel-list');
@@ -1060,11 +1065,13 @@ async function loadRelatorios(force) {
   emptyEl.style.display = 'none';
 
   try {
+    // Usa ANON como Bearer — RLS policy pública (USING true) aceita anon key
     var res = await fetch(
       SURL+'/rest/v1/relatorios?cliente_username=eq.'+encodeURIComponent(username)+'&select=id,titulo,periodo,updated_at,dados&order=updated_at.desc',
-      { headers:{'apikey':ANON,'Authorization':'Bearer '+sess} }
+      { headers:{'apikey':ANON,'Authorization':'Bearer '+ANON} }
     );
     var data = await res.json();
+    console.log('[loadRelatorios] status:', res.status, '| registros:', Array.isArray(data)?data.length:data);
     loading.style.display = 'none';
 
     if(!Array.isArray(data) || !data.length) { emptyEl.style.display = 'block'; return; }
