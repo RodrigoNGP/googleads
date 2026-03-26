@@ -1395,9 +1395,21 @@ function handleImg(type,idx){
   const isNovo=params.get('novo')==='1';
   if(id){await loadFromCloud(id);}
   else if(!isNovo){loadData();}
-  else{localStorage.removeItem(SK);}
+  else{
+    localStorage.removeItem(SK);
+    const clienteParam=params.get('cliente');
+    if(clienteParam){D.cliente=clienteParam;}
+    const periodParam=params.get('period');
+    if(periodParam){_metaPreset=periodParam;_metaMode='preset';}
+  }
   render();
   if(cloudId)showCloudLink();
+  if(isNovo && params.get('autoimport')==='1' && _metaAccount){
+    setTimeout(async()=>{
+      await fetchMetaInsights();
+      if(_metaData){fillMetaIntoReport();}
+    },600);
+  }
 })();
 
 // ── VOLTAR AO DASHBOARD ───────────────────────────────────────────────────────

@@ -846,8 +846,20 @@ document.getElementById('user-name').textContent = uName;
 
 // Abre relatório em nova aba — account_id vai na URL (não é segredo); token Meta NUNCA sai para o cliente
 function openRelatorio() {
-  const accountId = sessionStorage.getItem('ngp_viewing_account') || '';
-  const dest = 'relatorio.html?novo=1' + (accountId ? '&account=' + encodeURIComponent(accountId) : '');
+  const accountId  = sessionStorage.getItem('ngp_viewing_account') || '';
+  const clientName = sessionStorage.getItem('ngp_viewing_name')    || '';
+  // Mapeia período do dashboard → date_preset da Meta API
+  const periodMap = {
+    today:'today', yesterday:'yesterday',
+    last7:'last_7d', last30:'last_30_days',
+    thismonth:'this_month', lastmonth:'last_month', last90:'last_90d'
+  };
+  const metaPreset = periodMap[currentPeriod] || 'last_30_days';
+  const dest = 'relatorio.html?novo=1'
+    + (accountId  ? '&account='  + encodeURIComponent(accountId)  : '')
+    + (clientName ? '&cliente='  + encodeURIComponent(clientName) : '')
+    + '&period=' + metaPreset
+    + '&autoimport=1';
   window.open(dest, '_blank', 'noopener,noreferrer');
 }
 

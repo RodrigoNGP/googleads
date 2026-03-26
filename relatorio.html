@@ -1394,9 +1394,24 @@ function handleImg(type,idx){
   const isNovo=params.get('novo')==='1';
   if(id){await loadFromCloud(id);}
   else if(!isNovo){loadData();}
-  else{localStorage.removeItem(SK);}
+  else{
+    localStorage.removeItem(SK);
+    // Pré-preenche cliente com nome vindo do dashboard
+    const clienteParam=params.get('cliente');
+    if(clienteParam){D.cliente=clienteParam;}
+    // Define período igual ao do dashboard
+    const periodParam=params.get('period');
+    if(periodParam){_metaPreset=periodParam;_metaMode='preset';}
+  }
   render();
   if(cloudId)showCloudLink();
+  // Auto-importa métricas Meta se veio do dashboard com conta e flag autoimport
+  if(isNovo && params.get('autoimport')==='1' && _metaAccount){
+    setTimeout(async()=>{
+      await fetchMetaInsights();
+      if(_metaData){fillMetaIntoReport();}
+    },600);
+  }
 })();
 
 // ── VOLTAR AO DASHBOARD ───────────────────────────────────────────────────────
