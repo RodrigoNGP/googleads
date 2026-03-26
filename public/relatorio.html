@@ -357,11 +357,15 @@ textarea.field{resize:vertical;line-height:1.6}
 .meta-custom-row.show{display:flex}
 .meta-custom-row input[type=date]{flex:1;border:1.5px solid #E5E5EA;border-radius:8px;padding:7px 10px;font-size:12px;color:#333;font-family:inherit;outline:none}
 .meta-custom-row input[type=date]:focus{border-color:#1877F2}
-.meta-check-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px}
-.meta-check-item{display:flex;align-items:center;gap:7px;background:#F5F5F7;border-radius:8px;padding:7px 10px;cursor:pointer;user-select:none;font-size:12px;font-weight:600;color:#333;transition:background .15s}
+.meta-check-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:14px}
+.meta-check-item{display:flex;align-items:center;gap:6px;background:#F5F5F7;border-radius:7px;padding:6px 9px;cursor:pointer;user-select:none;font-size:11px;font-weight:600;color:#333;transition:background .15s}
 .meta-check-item:hover{background:#EBEBF0}
-.meta-check-item input[type=checkbox]{width:14px;height:14px;accent-color:#1877F2;cursor:pointer;flex-shrink:0}
-.comp-quick-row{display:flex;gap:7px;margin-bottom:10px}
+.meta-check-item input[type=checkbox]{width:13px;height:13px;accent-color:#1877F2;cursor:pointer;flex-shrink:0}
+.comp-quick-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.comp-col{background:#FAFAFA;border-radius:10px;padding:14px;border:1.5px solid #E5E5EA}
+.comp-col-head{display:flex;align-items:center;gap:7px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid currentColor}
+.comp-col-head-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.comp-col-head-sub{font-size:10px;font-weight:500;opacity:.6;margin-left:2px}
 .comp-qbtn{padding:6px 14px;border-radius:20px;border:1.5px solid #E5E5EA;background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:#6E6E73;transition:all .15s;white-space:nowrap}
 .comp-qbtn.sel{background:#5856D6;border-color:#5856D6;color:#fff}
 .comp-slot-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid currentColor}
@@ -1737,10 +1741,10 @@ function fillCompIntoReport(){
 
 <!-- ── META COMPARAÇÃO MODAL ── -->
 <div id="comp-overlay" class="meta-overlay no-print" onclick="if(event.target===this)closeMetaComp()">
-  <div class="meta-modal" style="max-width:700px">
+  <div class="meta-modal" style="max-width:780px">
     <div class="meta-modal-head">
       <div class="meta-modal-title">
-        <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
         Meta Ads — Atual vs Comparação
       </div>
       <button class="meta-modal-close" onclick="closeMetaComp()">×</button>
@@ -1750,11 +1754,15 @@ function fillCompIntoReport(){
     <div class="meta-section-lbl">Métricas a importar</div>
     <div id="comp-check-grid" class="meta-check-grid"></div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:4px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
 
       <!-- Slot A: Período Atual -->
-      <div>
-        <div class="comp-slot-title" style="color:#1877F2">📅 Período Atual <span style="font-weight:500;font-size:10px">(Resultado)</span></div>
+      <div class="comp-col">
+        <div class="comp-col-head" style="color:#1877F2">
+          <span style="font-size:15px">📅</span>
+          <span class="comp-col-head-label">Período Atual</span>
+          <span class="comp-col-head-sub">(Resultado)</span>
+        </div>
         <div id="comp-periods-A" class="meta-period-row" style="gap:4px"></div>
         <div id="comp-custom-A" class="meta-custom-row">
           <input type="date" id="comp-from-A"/>
@@ -1762,7 +1770,7 @@ function fillCompIntoReport(){
           <input type="date" id="comp-until-A"/>
           <button class="meta-pbtn sel" onclick="applyCompA_custom()" style="border-radius:8px">Buscar</button>
         </div>
-        <div id="comp-status-A" style="font-size:12px;color:#6E6E73;margin:6px 0;display:none"></div>
+        <div id="comp-status-A" style="font-size:11px;color:#6E6E73;margin:4px 0 8px;display:none"></div>
         <table class="meta-table">
           <thead><tr><th>Métrica</th><th>Valor</th></tr></thead>
           <tbody id="comp-tbody-A"></tbody>
@@ -1770,8 +1778,12 @@ function fillCompIntoReport(){
       </div>
 
       <!-- Slot B: Comparação -->
-      <div>
-        <div class="comp-slot-title" style="color:#5856D6">🔁 Comparação <span style="font-weight:500;font-size:10px">(Semana Anterior)</span></div>
+      <div class="comp-col">
+        <div class="comp-col-head" style="color:#5856D6">
+          <span style="font-size:15px">🔁</span>
+          <span class="comp-col-head-label">Comparação</span>
+          <span class="comp-col-head-sub">(Semana Anterior)</span>
+        </div>
         <div id="comp-periods-B" class="comp-quick-row"></div>
         <div id="comp-custom-B" class="meta-custom-row">
           <input type="date" id="comp-from-B"/>
@@ -1779,7 +1791,7 @@ function fillCompIntoReport(){
           <input type="date" id="comp-until-B"/>
           <button class="comp-qbtn sel" onclick="applyCompB_custom()" style="border-radius:8px">Buscar</button>
         </div>
-        <div id="comp-status-B" style="font-size:12px;color:#6E6E73;margin:6px 0;display:none"></div>
+        <div id="comp-status-B" style="font-size:11px;color:#6E6E73;margin:4px 0 8px;display:none"></div>
         <table class="meta-table">
           <thead><tr><th>Métrica</th><th>Valor</th></tr></thead>
           <tbody id="comp-tbody-B"></tbody>
@@ -1788,8 +1800,8 @@ function fillCompIntoReport(){
 
     </div>
 
-    <div style="font-size:11px;color:#6E6E73;margin:14px 0 8px">
-      <b>Resultado</b> = Período Atual &nbsp;·&nbsp; <b>Semana Anterior</b> = Comparação &nbsp;·&nbsp; Variação calculada automaticamente. Métricas novas são adicionadas como nova linha.
+    <div style="font-size:11px;color:#AEAEB2;margin:12px 0 8px;padding:10px 12px;background:#F5F5F7;border-radius:8px;line-height:1.6">
+      <b style="color:#333">Resultado</b> = Período Atual &nbsp;·&nbsp; <b style="color:#5856D6">Comparação</b> = período anterior &nbsp;·&nbsp; Variação calculada automaticamente.
     </div>
     <button id="comp-fill-btn" class="meta-btn-fill" onclick="fillCompIntoReport()" disabled>✓ Preencher relatório com comparação</button>
     <div id="comp-ok" class="meta-ok">✓ Métricas com comparação importadas!</div>
