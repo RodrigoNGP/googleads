@@ -1061,18 +1061,18 @@ async function loadRelatorios(force) {
 
   try {
     var res = await fetch(
-      SURL+'/rest/v1/relatorios?cliente_username=eq.'+encodeURIComponent(username)+'&select=id,titulo,periodo,updated_at,dados->tipo&order=updated_at.desc',
+      SURL+'/rest/v1/relatorios?cliente_username=eq.'+encodeURIComponent(username)+'&select=id,titulo,periodo,updated_at,dados&order=updated_at.desc',
       { headers:{'apikey':ANON,'Authorization':'Bearer '+sess} }
     );
     var data = await res.json();
     loading.style.display = 'none';
 
-    if(!data || !data.length) { emptyEl.style.display = 'block'; return; }
+    if(!Array.isArray(data) || !data.length) { emptyEl.style.display = 'block'; return; }
 
     listEl.innerHTML = data.map(function(r){
       var titulo   = r.titulo  || 'Sem título';
       var periodo  = r.periodo || '—';
-      var isPro    = r.tipo === 'v2';
+      var isPro    = r.dados && r.dados.tipo === 'v2';
       var fileUrl  = isPro ? 'relatorio-v2.html' : 'relatorio.html';
       var badge    = isPro
         ? '<span style="font-size:9px;font-weight:700;background:var(--red);color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;">PRO</span>'
