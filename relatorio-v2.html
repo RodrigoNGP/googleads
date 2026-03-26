@@ -81,6 +81,11 @@ input:focus,textarea:focus{border-color:var(--red)!important;box-shadow:0 0 0 3p
 
 /* ── BLOCK CARD ── */
 .block-card{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-sm);overflow:hidden;transition:box-shadow .15s}
+.info-card{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-sm);padding:20px 24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:8px}
+.info-field-lbl{font-size:10px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.info-field-input{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;font-weight:600;color:var(--text);font-family:var(--font);background:#fff;outline:none;transition:border-color .15s;box-sizing:border-box}
+.info-field-input:focus{border-color:var(--red)}
+.info-field-input::placeholder{color:#C7C7CC;font-weight:400}
 .block-card:hover{box-shadow:var(--shadow-md)}
 .block-header{display:flex;align-items:center;gap:8px;padding:14px 18px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
 .drag-handle{color:var(--border-strong);cursor:grab;font-size:16px;line-height:1;padding:2px 4px;flex-shrink:0;transition:color .15s;user-select:none}
@@ -548,6 +553,8 @@ function loadData(){
   try{const r=localStorage.getItem(SK);if(!r)return;const p=JSON.parse(r);D=p;}catch(_){}
 }
 let _saveTimer=null;
+function syncTopbarCliente(v){const el=document.getElementById('cliente-input');if(el&&el.value!==v)el.value=v;}
+function syncTopbarPeriodo(v){const el=document.getElementById('periodo-input');if(el&&el.value!==v)el.value=v;}
 function autoSave(){
   clearTimeout(_saveTimer);
   _saveTimer=setTimeout(()=>{
@@ -605,7 +612,21 @@ function render(){
 
   const app=document.getElementById('app');
   if(!app)return;
-  let html='';
+  let html=`
+  <div class="info-card no-print-border">
+    <div>
+      <div class="info-field-lbl">Cliente</div>
+      <input class="info-field-input" placeholder="Nome do cliente" value="${esc(D.cliente)}" oninput="D.cliente=this.value;syncTopbarCliente(this.value);autoSave()"/>
+    </div>
+    <div>
+      <div class="info-field-lbl">Gestor</div>
+      <input class="info-field-input" placeholder="Seu nome" value="${esc(D.gestor)}" oninput="D.gestor=this.value;autoSave()"/>
+    </div>
+    <div>
+      <div class="info-field-lbl">Período</div>
+      <input class="info-field-input" placeholder="DD/MM a DD/MM" value="${esc(D.periodo)}" oninput="D.periodo=this.value;syncTopbarPeriodo(this.value);autoSave()"/>
+    </div>
+  </div>`;
   D.blocks.forEach((b,i)=>{
     html+=renderBetweenAdd(i);
     html+=renderBlockOuter(b,i);
