@@ -26,7 +26,13 @@ input,textarea,button{font-family:var(--font)}
 input:focus,textarea:focus{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(204,20,20,.12);outline:none}
 
 /* TOPBAR */
-.topbar{background:var(--dark);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;border-bottom:1px solid rgba(255,255,255,.04)}
+.topbar{background:var(--dark);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;border-bottom:1px solid rgba(255,255,255,.04)}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.meta-dropdown{position:relative;display:inline-block}
+.meta-dropdown-menu{display:none;position:absolute;top:calc(100% + 6px);right:0;background:#1C1C1E;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:4px;min-width:190px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.meta-dropdown-menu.open{display:block}
+.meta-dropdown-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;color:#C7C7CC;transition:background .12s;border:none;background:none;width:100%;text-align:left;font-family:var(--font)}
+.meta-dropdown-item:hover{background:rgba(255,255,255,.07);color:#fff}
 .ngp-badge{background:var(--red);color:#fff;font-weight:800;font-size:11px;padding:4px 10px;letter-spacing:.06em;border-radius:5px}
 .topbar-sub{color:#5A5A5E;font-size:12px;font-weight:500;margin-left:10px}
 .saved-tag{color:#34C759;font-size:11px;font-weight:600;transition:opacity .3s;letter-spacing:.02em}
@@ -907,13 +913,22 @@ function renderForm(){
         <button class="btn-back-dash no-print" onclick="voltarDashboard()">← Dashboard</button>
         <span class="ngp-badge">NGP</span><span class="topbar-sub">Relatório Semanal</span>
       </div>
-      <div style="display:flex;gap:10px;align-items:center">
+      <div class="topbar-actions">
         <span id="stag" class="saved-tag" style="opacity:0">✓ salvo</span>
-        ${_sess&&_metaAccount?`<button class="btn-meta-import no-print" onclick="openMetaImport()">📊 Importar Meta</button>`:''}
-        ${_sess&&_metaAccount?`<button class="btn-meta-comp no-print" onclick="openMetaComp()">📊 Meta + Comparação</button>`:''}
-        <button id="btn-cloud" class="btn btn-ghost" onclick="saveToCloud()">☁ Salvar na nuvem</button>
-        <button class="btn btn-ghost" onclick="showPreview()">Prévia</button>
-        <button class="btn btn-red" onclick="doPrint()">⬇ Gerar PDF</button>
+        ${_sess&&_metaAccount?`
+        <div class="meta-dropdown no-print" id="metaDropWrap">
+          <button class="btn-meta-import" onclick="toggleMetaMenu()" style="display:flex;align-items:center;gap:6px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+            Meta <span style="opacity:.7;font-size:10px">▾</span>
+          </button>
+          <div class="meta-dropdown-menu" id="metaDropMenu">
+            <button class="meta-dropdown-item" onclick="openMetaImport();toggleMetaMenu()">📊 Importar dados Meta</button>
+            <button class="meta-dropdown-item" onclick="openMetaComp();toggleMetaMenu()">📈 Meta + Comparação</button>
+          </div>
+        </div>`:''}
+        <button id="btn-cloud" class="btn btn-ghost no-print" onclick="saveToCloud()" title="Salvar na nuvem">☁ Salvar</button>
+        <button class="btn btn-ghost no-print" onclick="showPreview()" title="Ver prévia">👁 Prévia</button>
+        <button class="btn btn-red" onclick="doPrint()">⬇ PDF</button>
       </div>
     </div>
     <div class="form-wrap">
@@ -1382,6 +1397,15 @@ function handleImg(type,idx){
 })();
 
 // ── VOLTAR AO DASHBOARD ───────────────────────────────────────────────────────
+function toggleMetaMenu(){
+  const m=document.getElementById('metaDropMenu');
+  if(!m)return;
+  m.classList.toggle('open');
+  if(m.classList.contains('open')){
+    const close=e=>{if(!document.getElementById('metaDropWrap').contains(e.target)){m.classList.remove('open');document.removeEventListener('click',close);}};
+    setTimeout(()=>document.addEventListener('click',close),0);
+  }
+}
 function voltarDashboard(){
   const role = sessionStorage.getItem('adsboard_role');
   window.location.href = role === 'ngp' ? 'adsboard-dashboard.html' : 'cliente-dashboard.html';
