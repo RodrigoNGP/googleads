@@ -533,7 +533,7 @@ async function saveToCloud(){
   if(btn){btn.textContent='Salvando...';btn.disabled=true;}
   try{
     const authHeader = _sess ? 'Bearer '+_sess : 'Bearer '+ANON;
-    const payload = {cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
+    const payload = {session_token:_sess,cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
     if(_clienteUser) payload.cliente_username = _clienteUser;
     const res=await fetch(SURL+'/functions/v1/save-relatorio',{
       method:'POST',
@@ -922,8 +922,7 @@ function renderForm(){
         ${_sess&&_metaAccount?`
         <div class="meta-dropdown no-print" id="metaDropWrap">
           <button class="btn-meta-import" onclick="toggleMetaMenu()" style="display:flex;align-items:center;gap:6px">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
-            Meta <span style="opacity:.7;font-size:10px">▾</span>
+            📊 Meta <span style="opacity:.7;font-size:10px">▾</span>
           </button>
           <div class="meta-dropdown-menu" id="metaDropMenu">
             <button class="meta-dropdown-item" onclick="openMetaImport();toggleMetaMenu()">📊 Importar dados Meta</button>
@@ -1397,12 +1396,14 @@ function handleImg(type,idx){
   else if(!isNovo){loadData();}
   else{
     localStorage.removeItem(SK);
+    // Pré-preenche cliente com nome vindo do dashboard
     const clienteParam=params.get('cliente');
     if(clienteParam){D.cliente=clienteParam;}
-    // Período aplicado no setTimeout (evita TDZ — _metaPreset declarado após este IIFE)
+    // Período é aplicado no setTimeout (evita TDZ — _metaPreset declarado após este IIFE)
   }
   render();
   if(cloudId)showCloudLink();
+  // Auto-importa métricas Meta — setTimeout garante que _metaPreset já foi declarado
   if(isNovo && params.get('autoimport')==='1' && _metaAccount){
     const _autoperiod=params.get('period');
     setTimeout(async()=>{
@@ -1489,6 +1490,7 @@ async function callMetaProxy(mode, preset, from, until){
 
 function parseMetaRow(row){
   const actions=row.actions||[];
+  // Tipos de conversão reconhecidos — ordem importa: mais específico primeiro
   const CONV_PRIORITY=[
     {match:'omni_purchase',          label:'Compras'},
     {match:'offsite_conversion.fb_pixel_purchase', label:'Compras'},
@@ -1503,11 +1505,13 @@ function parseMetaRow(row){
     {match:'start_trial',            label:'Trials'},
   ];
   let resultados=0, resultLabel='Resultados';
+  // Tenta cada grupo de prioridade — usa o primeiro que tiver valor
   for(const conv of CONV_PRIORITY){
     const matched=actions.filter(a=>a.action_type===conv.match||a.action_type.includes(conv.match));
     const total=matched.reduce((s,a)=>s+(parseInt(a.value)||0),0);
     if(total>0){resultados=total;resultLabel=conv.label;break;}
   }
+  // Sem fallback para "all actions" — deixa 0 se não reconheceu conversão
   const spend=parseFloat(row.spend)||0;
   const cpl=resultados>0?(spend/resultados):0;
   return {

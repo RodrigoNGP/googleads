@@ -533,7 +533,7 @@ async function saveToCloud(){
   if(btn){btn.textContent='Salvando...';btn.disabled=true;}
   try{
     const authHeader = _sess ? 'Bearer '+_sess : 'Bearer '+ANON;
-    const payload = {cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
+    const payload = {session_token:_sess,cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
     if(_clienteUser) payload.cliente_username = _clienteUser;
     const res=await fetch(SURL+'/functions/v1/save-relatorio',{
       method:'POST',
