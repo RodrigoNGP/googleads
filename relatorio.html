@@ -591,11 +591,12 @@ const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function loadFromCloud(id){
   if(!id||!UUID_RE.test(id)){alert('ID de relatório inválido.');return;}
   try{
-    // Usa sessão autenticada quando disponível; anon key apenas para links públicos compartilhados
-    const authToken = _sess || ANON;
-    const res=await fetch(SURL+'/rest/v1/relatorios?id=eq.'+encodeURIComponent(id)+'&select=id,dados',{
-      headers:{'apikey':ANON,'Authorization':'Bearer '+authToken}
-    });
+    const tryFetch=async(tok)=>fetch(
+      SURL+'/rest/v1/relatorios?id=eq.'+encodeURIComponent(id)+'&select=id,dados',
+      {headers:{'apikey':ANON,'Authorization':'Bearer '+tok}}
+    );
+    let res=_sess?await tryFetch(_sess):null;
+    if(!res||res.status===401) res=await tryFetch(ANON);
     const data=await res.json();
     if(!res.ok||!data||!data.length)throw new Error('Relatório não encontrado');
     cloudId=data[0].id;

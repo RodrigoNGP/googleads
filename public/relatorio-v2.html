@@ -631,15 +631,18 @@ async function loadFromCloud(id){
   const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if(!id||!UUID_RE.test(id)){return;}
   try{
-    const tok=_sess||ANON;
-    const res=await fetch(SURL+'/rest/v1/relatorios?id=eq.'+encodeURIComponent(id)+'&select=id,dados',{
-      headers:{'apikey':ANON,'Authorization':'Bearer '+tok}
-    });
+    // Tenta com sessão primeiro; se falhar (401) tenta com anon (link público)
+    const tryFetch=async(tok)=>fetch(
+      SURL+'/rest/v1/relatorios?id=eq.'+encodeURIComponent(id)+'&select=id,dados',
+      {headers:{'apikey':ANON,'Authorization':'Bearer '+tok}}
+    );
+    let res=_sess?await tryFetch(_sess):null;
+    if(!res||res.status===401) res=await tryFetch(ANON);
     const data=await res.json();
-    if(!res.ok||!data||!data.length)throw new Error('Não encontrado');
+    if(!res.ok||!data||!data.length)throw new Error('Relatório não encontrado. Verifique o link ou faça login.');
     cloudId=data[0].id;D=data[0].dados;
     if(!D.blocks)D.blocks=makeDefaultBlocks();
-  }catch(e){alert('Erro ao carregar relatório: '+e.message);}
+  }catch(e){alert('Erro ao carregar: '+e.message);}
 }
 
 // ── RENDER ─────────────────────────────────────────────────────────────────────
