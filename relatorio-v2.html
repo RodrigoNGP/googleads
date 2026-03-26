@@ -506,9 +506,10 @@ function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/<
 })();
 
 const _sess=sessionStorage.getItem('adsboard_session')||null;
-const _clienteUser=sessionStorage.getItem('ngp_viewing_username')||null;
+const _urlParams=new URLSearchParams(window.location.search);
+const _clienteUser=sessionStorage.getItem('ngp_viewing_username')||_urlParams.get('username')||null;
 (function(){localStorage.removeItem('_ngp_rel_account');localStorage.removeItem('_ngp_rel_token');})();
-const _urlAccount=new URLSearchParams(window.location.search).get('account')||'';
+const _urlAccount=_urlParams.get('account')||'';
 const _metaAccount=_urlAccount||sessionStorage.getItem('ngp_viewing_account')||sessionStorage.getItem('adsboard_meta_account')||null;
 
 let cloudId=null;

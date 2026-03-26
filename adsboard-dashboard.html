@@ -862,6 +862,7 @@ function _buildRelParams(extra='') {
   return '?novo=1'
     + (accountId  ? '&account='  + encodeURIComponent(accountId)  : '')
     + (clientName ? '&cliente='  + encodeURIComponent(clientName) : '')
+    + (username   ? '&username=' + encodeURIComponent(username)   : '')
     + '&period=' + metaPreset + extra;
 }
 function openRelatorio()   { window.open('relatorio.html?novo=1'    + _buildRelParams().slice(5), '_blank'); }

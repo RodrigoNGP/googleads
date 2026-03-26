@@ -506,12 +506,13 @@ const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
 })();
 
 const _sess        = sessionStorage.getItem('adsboard_session')    || null;
-const _clienteUser = sessionStorage.getItem('ngp_viewing_username') || null;
+const _relUrlParams = new URLSearchParams(window.location.search);
+const _clienteUser  = sessionStorage.getItem('ngp_viewing_username') || _relUrlParams.get('username') || null;
 
 // account_id vem da URL (passado pelo dashboard como param, sobrevive ao redirect de login)
 // Token Meta NUNCA chega ao cliente — chamadas vão pelo proxy Supabase
 (function(){ localStorage.removeItem('_ngp_rel_account'); localStorage.removeItem('_ngp_rel_token'); })();
-const _urlAccount  = new URLSearchParams(window.location.search).get('account') || '';
+const _urlAccount  = _relUrlParams.get('account') || '';
 const _metaAccount = _urlAccount ||
                      sessionStorage.getItem('ngp_viewing_account')   ||
                      sessionStorage.getItem('adsboard_meta_account') || null;
