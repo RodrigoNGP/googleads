@@ -1476,16 +1476,25 @@ async function callMetaProxy(mode, preset, from, until){
 
 function parseMetaRow(row){
   const actions=row.actions||[];
-  const convTypes=['lead','purchase','complete_registration','subscribe'];
+  const CONV_PRIORITY=[
+    {match:'omni_purchase',          label:'Compras'},
+    {match:'offsite_conversion.fb_pixel_purchase', label:'Compras'},
+    {match:'purchase',               label:'Compras'},
+    {match:'offsite_conversion.fb_pixel_lead',     label:'Leads'},
+    {match:'lead',                   label:'Leads'},
+    {match:'complete_registration',  label:'Cadastros'},
+    {match:'omni_complete_registration', label:'Cadastros'},
+    {match:'subscribe',              label:'Inscrições'},
+    {match:'contact',                label:'Contatos'},
+    {match:'schedule',               label:'Agendamentos'},
+    {match:'start_trial',            label:'Trials'},
+  ];
   let resultados=0, resultLabel='Resultados';
-  for(const a of actions){
-    if(convTypes.some(t=>a.action_type.includes(t))){
-      resultados+=parseInt(a.value)||0;
-      if(a.action_type.includes('lead')) resultLabel='Leads';
-      else if(a.action_type.includes('purchase')) resultLabel='Compras';
-    }
+  for(const conv of CONV_PRIORITY){
+    const matched=actions.filter(a=>a.action_type===conv.match||a.action_type.includes(conv.match));
+    const total=matched.reduce((s,a)=>s+(parseInt(a.value)||0),0);
+    if(total>0){resultados=total;resultLabel=conv.label;break;}
   }
-  if(!resultados){actions.forEach(a=>{resultados+=parseInt(a.value)||0;});resultLabel='Resultados';}
   const spend=parseFloat(row.spend)||0;
   const cpl=resultados>0?(spend/resultados):0;
   return {
