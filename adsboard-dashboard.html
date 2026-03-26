@@ -690,7 +690,10 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
       <div id="sub-relatorios" style="display:none;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
           <div class="section-label" style="margin-bottom:0;">Relatórios salvos</div>
-          <button onclick="openRelatorio()" style="padding:7px 14px;background:var(--red);color:#fff;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;">+ Novo relatório</button>
+          <div style="display:flex;gap:8px;">
+            <button onclick="openRelatorio()" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;">+ Clássico</button>
+            <button onclick="openRelatorioV2()" style="padding:7px 14px;background:var(--red);color:#fff;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;">+ Novo relatório Pro ✦</button>
+          </div>
         </div>
         <div id="rel-list-wrap">
           <div id="rel-list-loading" style="text-align:center;padding:40px 0;color:var(--text3);font-size:13px;">Carregando relatórios...</div>
@@ -845,23 +848,18 @@ if (uFoto) {
 document.getElementById('user-name').textContent = uName;
 
 // Abre relatório em nova aba — account_id vai na URL (não é segredo); token Meta NUNCA sai para o cliente
-function openRelatorio() {
+function _buildRelParams(extra='') {
   const accountId  = sessionStorage.getItem('ngp_viewing_account') || '';
   const clientName = sessionStorage.getItem('ngp_viewing_name')    || '';
-  // Mapeia período do dashboard → date_preset da Meta API
-  const periodMap = {
-    today:'today', yesterday:'yesterday',
-    last7:'last_7d', last30:'last_30_days',
-    thismonth:'this_month', lastmonth:'last_month', last90:'last_90d'
-  };
+  const periodMap  = {today:'today',yesterday:'yesterday',last7:'last_7d',last30:'last_30_days',thismonth:'this_month',lastmonth:'last_month',last90:'last_90d'};
   const metaPreset = periodMap[currentPeriod] || 'last_30_days';
-  const dest = 'relatorio.html?novo=1'
+  return '?novo=1'
     + (accountId  ? '&account='  + encodeURIComponent(accountId)  : '')
     + (clientName ? '&cliente='  + encodeURIComponent(clientName) : '')
-    + '&period=' + metaPreset
-    + '&autoimport=1';
-  window.open(dest, '_blank', 'noopener,noreferrer');
+    + '&period=' + metaPreset + '&autoimport=1' + extra;
 }
+function openRelatorio()   { window.open('relatorio.html?novo=1'    + _buildRelParams().slice(5), '_blank', 'noopener,noreferrer'); }
+function openRelatorioV2() { window.open('relatorio-v2.html'        + _buildRelParams(),          '_blank', 'noopener,noreferrer'); }
 
 function doLogout() {
   if(!confirm('Deseja sair?')) return;
