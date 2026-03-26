@@ -596,7 +596,8 @@ async function saveToCloud(){
       }
       return b;
     });
-    const payload={session_token:_sess,cloudId:cloudId||null,dados:D_clean,titulo:D.cliente||'Relatório Pro',periodo:D.periodo||''};
+    const payload={session_token:_sess,dados:D_clean,titulo:D.cliente||'Relatório Pro',periodo:D.periodo||''};
+    if(cloudId) payload.cloudId=cloudId;            // omite quando null — Edge Fn rejeita null no UUID_RE
     if(_clienteUser)payload.cliente_username=_clienteUser;
     const body=JSON.stringify(payload);
     if(body.length>500000){alert('Relatório muito grande para salvar ('+Math.round(body.length/1024)+'KB). Remova imagens muito grandes.');return;}
