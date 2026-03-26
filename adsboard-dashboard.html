@@ -691,6 +691,7 @@ tr:hover td{background:#FFF3F3;color:var(--dark);}
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
           <div class="section-label" style="margin-bottom:0;">Relatórios salvos</div>
           <div style="display:flex;gap:8px;">
+            <button onclick="loadRelatorios(true)" title="Atualizar lista" style="padding:7px 10px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;">↻</button>
             <button onclick="openRelatorio()" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;">+ Clássico</button>
             <button onclick="openRelatorioV2()" style="padding:7px 14px;background:var(--red);color:#fff;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:'Sora',sans-serif;">+ Novo relatório Pro ✦</button>
           </div>
@@ -1046,19 +1047,13 @@ function switchSubPage(page, btn) {
 }
 
 // ── RELATÓRIOS DO CLIENTE ─────────────────────────────────────────────────────
-var _relLoaded = null; // username do último cliente carregado
-
-async function loadRelatorios() {
+async function loadRelatorios(force) {
   var username = sessionStorage.getItem('ngp_viewing_username');
   if(!username) return;
 
-  // Só recarrega se mudou de cliente
   var loading = document.getElementById('rel-list-loading');
   var listEl  = document.getElementById('rel-list');
   var emptyEl = document.getElementById('rel-list-empty');
-
-  if(_relLoaded === username) return; // já carregado para este cliente
-  _relLoaded = username;
 
   loading.style.display = 'block';
   listEl.innerHTML = '';
@@ -1066,7 +1061,7 @@ async function loadRelatorios() {
 
   try {
     var res = await fetch(
-      SURL+'/rest/v1/relatorios?cliente_username=eq.'+encodeURIComponent(username)+'&select=id,titulo,periodo,updated_at&order=updated_at.desc',
+      SURL+'/rest/v1/relatorios?cliente_username=eq.'+encodeURIComponent(username)+'&select=id,titulo,periodo,updated_at,dados->tipo&order=updated_at.desc',
       { headers:{'apikey':ANON,'Authorization':'Bearer '+sess} }
     );
     var data = await res.json();
@@ -1075,18 +1070,23 @@ async function loadRelatorios() {
     if(!data || !data.length) { emptyEl.style.display = 'block'; return; }
 
     listEl.innerHTML = data.map(function(r){
-      var titulo  = r.titulo  || 'Sem título';
-      var periodo = r.periodo || '—';
+      var titulo   = r.titulo  || 'Sem título';
+      var periodo  = r.periodo || '—';
+      var isPro    = r.tipo === 'v2';
+      var fileUrl  = isPro ? 'relatorio-v2.html' : 'relatorio.html';
+      var badge    = isPro
+        ? '<span style="font-size:9px;font-weight:700;background:var(--red);color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;">PRO</span>'
+        : '';
       var data_fmt = r.updated_at
         ? new Date(r.updated_at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})
         : '—';
       return `<div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);">
-        <div style="width:38px;height:38px;border-radius:8px;background:var(--red-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;"></div>
+        <div style="width:38px;height:38px;border-radius:8px;background:var(--red-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">${isPro?'✦':''}</div>
         <div style="flex:1;min-width:0;">
-          <div style="font-weight:700;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(titulo)}</div>
+          <div style="font-weight:700;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(titulo)}${badge}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px;">${esc(periodo)} &nbsp;·&nbsp; Atualizado em ${data_fmt}</div>
         </div>
-        <button onclick="window.open('relatorio.html?id=${r.id}','_blank','noopener,noreferrer')" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap;flex-shrink:0;font-family:'Sora',sans-serif;transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">Abrir →</button>
+        <button onclick="window.open('${fileUrl}?id=${r.id}','_blank','noopener,noreferrer')" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap;flex-shrink:0;font-family:'Sora',sans-serif;transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">Abrir →</button>
       </div>`;
     }).join('');
   } catch(e) {

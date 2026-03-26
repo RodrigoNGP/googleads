@@ -597,6 +597,7 @@ async function saveToCloud(){
       }
       return b;
     });
+    D_clean.tipo='v2'; // marca como Relatório Pro para o dashboard detectar
     const payload={session_token:_sess,dados:D_clean,titulo:D.cliente||'Relatório Pro',periodo:D.periodo||''};
     if(cloudId) payload.cloudId=cloudId;            // omite quando null — Edge Fn rejeita null no UUID_RE
     if(_clienteUser)payload.cliente_username=_clienteUser;
