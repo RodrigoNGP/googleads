@@ -567,24 +567,45 @@ let _showTimer=null;
 
 // ── CLOUD SAVE ─────────────────────────────────────────────────────────────────
 async function saveToCloud(){
+  const btn=document.getElementById('btn-cloud');
+  if(btn){btn.textContent='Salvando...';btn.disabled=true;}
   try{
-    const authHeader=_sess?'Bearer '+_sess:'Bearer '+ANON;
-    const payload={cloudId:cloudId||null,dados:D,titulo:D.cliente||'',periodo:D.periodo||''};
+    if(!_sess){alert('Sessão inválida. Faça login novamente.');return;}
+    const authHeader='Bearer '+_sess;
+    // Strip base64 images before saving — substituídas por placeholder
+    const D_clean=JSON.parse(JSON.stringify(D));
+    D_clean.blocks=(D_clean.blocks||[]).map(b=>{
+      if(b.type==='criativos'&&b.data&&b.data.items){
+        b.data.items=b.data.items.map(c=>({...c,img:c.img&&c.img.startsWith('data:')?(c.img.length>50000?'[img-removed-size]':c.img):c.img}));
+      }
+      if(b.type==='imagem'&&b.data&&b.data.src&&b.data.src.startsWith('data:')&&b.data.src.length>50000){
+        b.data.src='[img-removed-size]';
+      }
+      return b;
+    });
+    const payload={cloudId:cloudId||null,dados:D_clean,titulo:D.cliente||'Relatório Pro',periodo:D.periodo||''};
     if(_clienteUser)payload.cliente_username=_clienteUser;
+    const body=JSON.stringify(payload);
+    if(body.length>500000){alert('Relatório muito grande para salvar ('+Math.round(body.length/1024)+'KB). Remova imagens muito grandes.');return;}
     const res=await fetch(SURL+'/functions/v1/save-relatorio',{
       method:'POST',
       headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':authHeader},
-      body:JSON.stringify(payload)
+      body
     });
-    const data=await res.json();
-    if(!res.ok)throw new Error(data.error||'Erro ao salvar.');
+    let data={};
+    try{data=await res.json();}catch(_){};
+    if(!res.ok)throw new Error(data.error||'HTTP '+res.status);
     cloudId=data.id;
     const url=new URL(window.location.href);
     url.searchParams.set('id',cloudId);
     window.history.replaceState({},'',url.toString());
     const el=document.getElementById('stag');
     if(el){el.textContent='✓ salvo na nuvem';el.style.opacity='1';clearTimeout(_showTimer);_showTimer=setTimeout(()=>{const e=document.getElementById('stag');if(e){e.textContent='✓ salvo';e.style.opacity='0';}},2500);}
-  }catch(e){alert('Erro ao salvar na nuvem: '+e.message);}
+  }catch(e){
+    alert('Erro ao salvar: '+e.message);
+  }finally{
+    if(btn){btn.textContent='☁ Salvar';btn.disabled=false;}
+  }
 }
 
 async function loadFromCloud(id){
