@@ -26,6 +26,10 @@ export default function DashboardPage() {
   const [dateParam, setDateParam] = useState<DateParam>({ date_preset: 'last_30d' })
   const [periodLabel, setPeriodLabel] = useState('Últimos 30 dias')
   const [cmpLabel, setCmpLabel] = useState('')
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [addForm, setAddForm] = useState({ nome: '', username: '', meta_account_id: '', senha: '' })
+  const [addLoading, setAddLoading] = useState(false)
+  const [addError, setAddError] = useState('')
 
   useEffect(() => {
     if (!sess || sess.auth !== '1') { router.replace('/login'); return }
@@ -101,6 +105,42 @@ export default function DashboardPage() {
     doLoad(accountId, dateParam)
   }
 
+  async function handleAddCliente(e: React.FormEvent) {
+    e.preventDefault()
+    setAddError('')
+    setAddLoading(true)
+    try {
+      const body: Record<string, string> = {
+        nome: addForm.nome.trim(),
+        username: addForm.username.trim().toLowerCase(),
+        role: 'cliente',
+      }
+      if (addForm.meta_account_id.trim()) body.meta_account_id = addForm.meta_account_id.trim()
+      if (addForm.senha) body.senha = addForm.senha
+
+      const r = await fetch(`${SURL}/rest/v1/usuarios`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: ANON,
+          Authorization: `Bearer ${ANON}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(body),
+      })
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}))
+        throw new Error(d.message || d.details || 'Erro ao adicionar cliente')
+      }
+      setShowAddModal(false)
+      setAddForm({ nome: '', username: '', meta_account_id: '', senha: '' })
+      await loadClients()
+    } catch (e: unknown) {
+      setAddError(e instanceof Error ? e.message : 'Erro desconhecido')
+    }
+    setAddLoading(false)
+  }
+
   function onPeriodApply(main: DateParam, mainLbl: string, cmpDp?: DateParam, cmpLbl?: string) {
     setDateParam(main); setPeriodLabel(mainLbl)
     if (viewing) doLoad(viewing.id, main, cmpDp, cmpLbl)
@@ -142,6 +182,38 @@ export default function DashboardPage() {
 
   return (
     <div className={styles.layout}>
+      {showAddModal && (
+        <div className={styles.modalOverlay} onClick={() => setShowAddModal(false)}>
+          <div className={styles.modal} onClick={e => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <h2 className={styles.modalTitle}>Adicionar conta</h2>
+              <button className={styles.modalClose} onClick={() => setShowAddModal(false)}>✕</button>
+            </div>
+            <form onSubmit={handleAddCliente} className={styles.modalForm}>
+              <label className={styles.formLabel}>Nome do cliente *</label>
+              <input className={styles.formInput} type="text" placeholder="Ex: Empresa XYZ" value={addForm.nome} onChange={e => setAddForm(f => ({ ...f, nome: e.target.value }))} required />
+
+              <label className={styles.formLabel}>Username (login) *</label>
+              <input className={styles.formInput} type="text" placeholder="Ex: empresa_xyz" value={addForm.username} onChange={e => setAddForm(f => ({ ...f, username: e.target.value }))} required />
+
+              <label className={styles.formLabel}>ID da conta Meta Ads</label>
+              <input className={styles.formInput} type="text" placeholder="Ex: act_123456789" value={addForm.meta_account_id} onChange={e => setAddForm(f => ({ ...f, meta_account_id: e.target.value }))} />
+
+              <label className={styles.formLabel}>Senha</label>
+              <input className={styles.formInput} type="password" placeholder="Senha de acesso do cliente" value={addForm.senha} onChange={e => setAddForm(f => ({ ...f, senha: e.target.value }))} />
+
+              {addError && <p className={styles.formError}>{addError}</p>}
+
+              <div className={styles.modalActions}>
+                <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => setShowAddModal(false)}>Cancelar</button>
+                <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={addLoading}>
+                  {addLoading ? 'Salvando...' : 'Adicionar'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       <Sidebar />
       <div className={styles.main}>
         {/* HEADER */}
@@ -177,8 +249,13 @@ export default function DashboardPage() {
             /* ACCOUNT SELECTOR */
             <div className={styles.selectScreen}>
               <div className={styles.selHeader}>
-                <h1 className={styles.selTitle}>Selecionar conta</h1>
-                <p className={styles.selSub}>Escolha o cliente para visualizar os dados</p>
+                <div className={styles.selHeaderRow}>
+                  <div>
+                    <h1 className={styles.selTitle}>Selecionar conta</h1>
+                    <p className={styles.selSub}>Escolha o cliente para visualizar os dados</p>
+                  </div>
+                  <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => { setShowAddModal(true); setAddError('') }}>+ Adicionar conta</button>
+                </div>
                 <input className={styles.searchInput} type="text" placeholder="🔍 Buscar cliente..." value={search} onChange={e => setSearch(e.target.value)} />
               </div>
               <div className={styles.accGrid}>
