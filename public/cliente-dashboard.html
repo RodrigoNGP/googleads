@@ -267,7 +267,22 @@ const fmtN = n => parseInt(n||0).toLocaleString('pt-BR');
 const fmtI = n => { n=parseInt(n||0); return n>=1000000?(n/1000000).toFixed(1)+'M':n>=1000?(n/1000).toFixed(1)+'k':String(n); };
 const esc  = s => s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-// AUTH CHECK
+// AUTH CHECK — restaura sessão persistida se sessionStorage estiver vazio
+(function(){
+  if(sessionStorage.getItem('adsboard_auth')==='1') return;
+  try{
+    var p=JSON.parse(localStorage.getItem('_ngp_persist')||'{}');
+    if(p.auth==='1'&&p.exp&&Date.now()<p.exp){
+      sessionStorage.setItem('adsboard_auth',    p.auth);
+      sessionStorage.setItem('adsboard_session', p.sess);
+      sessionStorage.setItem('adsboard_user',    p.user);
+      sessionStorage.setItem('adsboard_role',    p.role);
+      sessionStorage.setItem('adsboard_username',p.username);
+      if(p.expires)      sessionStorage.setItem('adsboard_expires',     p.expires);
+      if(p.meta_account) sessionStorage.setItem('adsboard_meta_account',p.meta_account);
+    }
+  }catch(e){}
+})();
 const auth    = sessionStorage.getItem('adsboard_auth');
 const role    = sessionStorage.getItem('adsboard_role');
 const session = sessionStorage.getItem('adsboard_session');

@@ -485,6 +485,7 @@ const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
 
 // ── AUTH GUARD ────────────────────────────────────────────────────────────────
 (function(){
+  // 1) Bridge de nova aba (TTL 60s)
   try{
     var _b=JSON.parse(localStorage.getItem('_ngp_bridge')||'{}');
     if(_b.sess&&_b.auth==='1'&&(Date.now()-(_b.ts||0))<60000){
@@ -497,6 +498,21 @@ const ANON='sb_publishable_8Be9xpxGtJDsM8AGtcDwmQ_Z_WPhYQ_';
       localStorage.removeItem('_ngp_bridge');
     }
   }catch(e){}
+  // 2) Persistência de 1 dia
+  if(sessionStorage.getItem('adsboard_auth')!=='1'){
+    try{
+      var p=JSON.parse(localStorage.getItem('_ngp_persist')||'{}');
+      if(p.auth==='1'&&p.exp&&Date.now()<p.exp){
+        sessionStorage.setItem('adsboard_auth',    p.auth);
+        sessionStorage.setItem('adsboard_session', p.sess);
+        sessionStorage.setItem('adsboard_user',    p.user);
+        sessionStorage.setItem('adsboard_role',    p.role);
+        sessionStorage.setItem('adsboard_username',p.username);
+        if(p.expires)      sessionStorage.setItem('adsboard_expires',     p.expires);
+        if(p.meta_account) sessionStorage.setItem('adsboard_meta_account',p.meta_account);
+      }
+    }catch(e){}
+  }
   var a = sessionStorage.getItem('adsboard_auth');
   var s = sessionStorage.getItem('adsboard_session');
   if(a !== '1' || !s){

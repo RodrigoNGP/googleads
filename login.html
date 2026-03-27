@@ -141,7 +141,7 @@ async function doLogin(t) {
       btn.disabled = false; btn.textContent = 'Entrar'; return;
     }
 
-    // Salva apenas token de sessão — sem chaves do banco
+    // Salva token de sessão — sem chaves do banco
     sessionStorage.setItem('adsboard_auth',       '1');
     sessionStorage.setItem('adsboard_session',    data.session_token);
     sessionStorage.setItem('adsboard_user',       data.user.nome);
@@ -149,6 +149,17 @@ async function doLogin(t) {
     sessionStorage.setItem('adsboard_username',   data.user.username);
     sessionStorage.setItem('adsboard_expires',    data.expires_at);
     if (data.user.meta_account_id) sessionStorage.setItem('adsboard_meta_account', data.user.meta_account_id);
+
+    // Persiste login por 1 dia (ou até expires_at do servidor)
+    try {
+      var expTs = data.expires_at ? new Date(data.expires_at).getTime() : (Date.now() + 86400000);
+      localStorage.setItem('_ngp_persist', JSON.stringify({
+        auth: '1', sess: data.session_token, user: data.user.nome,
+        role: data.user.role, username: data.user.username,
+        expires: data.expires_at, meta_account: data.user.meta_account_id || '',
+        exp: expTs
+      }));
+    } catch(e) {}
 
     document.getElementById('loading-text').textContent = 'Bem-vindo, ' + data.user.nome + '!';
     document.getElementById('loading').classList.add('show');

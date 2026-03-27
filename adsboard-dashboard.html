@@ -827,7 +827,22 @@ const esc  = s => s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'
 const showLoading = t => { document.getElementById('loading-text').textContent=t||'Carregando...'; document.getElementById('loading').classList.add('show'); };
 const hideLoading = () => document.getElementById('loading').classList.remove('show');
 
-// ── AUTH CHECK ──
+// ── AUTH CHECK — restaura sessão do localStorage se sessionStorage estiver vazio ──
+(function(){
+  if(sessionStorage.getItem('adsboard_auth')==='1') return; // já tem sessão
+  try{
+    var p=JSON.parse(localStorage.getItem('_ngp_persist')||'{}');
+    if(p.auth==='1' && p.exp && Date.now()<p.exp){
+      sessionStorage.setItem('adsboard_auth',    p.auth);
+      sessionStorage.setItem('adsboard_session', p.sess);
+      sessionStorage.setItem('adsboard_user',    p.user);
+      sessionStorage.setItem('adsboard_role',    p.role);
+      sessionStorage.setItem('adsboard_username',p.username);
+      if(p.expires)      sessionStorage.setItem('adsboard_expires',     p.expires);
+      if(p.meta_account) sessionStorage.setItem('adsboard_meta_account',p.meta_account);
+    }
+  }catch(e){}
+})();
 const sess = sessionStorage.getItem('adsboard_session');
 const auth = sessionStorage.getItem('adsboard_auth');
 const role = sessionStorage.getItem('adsboard_role');
@@ -872,7 +887,7 @@ function openRelatorioV2() { window.open('relatorio-v2.html'        + _buildRelP
 function doLogout() {
   if(!confirm('Deseja sair?')) return;
   fetch(SURL+'/functions/v1/logout',{method:'POST',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},body:JSON.stringify({token:sess})}).catch(()=>{});
-  sessionStorage.clear(); window.location.href='login.html';
+  sessionStorage.clear(); localStorage.removeItem('_ngp_persist'); window.location.href='login.html';
 }
 
 // ── STATE ──
