@@ -1093,12 +1093,39 @@ async function loadRelatorios(force) {
           <div style="font-weight:700;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(titulo)}${badge}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px;">${esc(periodo)} &nbsp;·&nbsp; Atualizado em ${data_fmt}</div>
         </div>
-        <button onclick="window.open('${fileUrl}?id=${r.id}','_blank','noopener,noreferrer')" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap;flex-shrink:0;font-family:'Sora',sans-serif;transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">Abrir →</button>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button onclick="window.open('${fileUrl}?id=${r.id}','_blank','noopener,noreferrer')" style="padding:7px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap;font-family:'Sora',sans-serif;transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">Abrir →</button>
+          <button onclick="deleteRelatorio('${r.id}',this)" title="Excluir relatório" style="padding:7px 10px;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;color:var(--text3);transition:all .15s;" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text3)'">🗑</button>
+        </div>
       </div>`;
     }).join('');
   } catch(e) {
     loading.style.display = 'none';
     listEl.innerHTML = '<div style="color:var(--red);font-size:12px;text-align:center;padding:20px;">Erro ao carregar relatórios.</div>';
+  }
+}
+
+async function deleteRelatorio(id, btn) {
+  if(!confirm('Excluir este relatório? Esta ação não pode ser desfeita.')) return;
+  const card = btn.closest('div[style*="background:#fff"]');
+  if(card) { card.style.opacity='0.4'; card.style.pointerEvents='none'; }
+  try {
+    const res = await fetch(SURL+'/functions/v1/delete-relatorio', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+sess},
+      body: JSON.stringify({session_token:sess, id})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'HTTP '+res.status);
+    if(card) card.remove();
+    // Mostra "nenhum" se ficou vazio
+    var listEl = document.getElementById('rel-list');
+    if(listEl && !listEl.children.length) {
+      document.getElementById('rel-list-empty').style.display='block';
+    }
+  } catch(e) {
+    alert('Erro ao excluir: '+e.message);
+    if(card) { card.style.opacity='1'; card.style.pointerEvents=''; }
   }
 }
 
